@@ -58,7 +58,7 @@ inventory() {
       if [ ! -d "$kind" ]; then row "$kind" "" "$k"
       elif [[ "$k" =~ $EPHEMERAL_KINDS ]] && [[ ! "$k" =~ ^pr-[0-9]+$ ]]; then
         # Per entry, so recent renderings in a kind don't shield stale ones beside them.
-        for entry in "$kind"/*; do [ -e "$entry" ] && row "$entry" "$k" "$(basename "$entry")"; done
+        for entry in "$kind"/*; do [ -e "$entry" ] || continue; row "$entry" "$k" "$(basename "$entry")"; done
       else row "$kind" "$k" "$k"
       fi
     done
