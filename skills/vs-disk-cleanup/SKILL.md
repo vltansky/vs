@@ -33,8 +33,8 @@ Report in the shape defined by
 | worktrees | step 1 |
 | `~/.vs`, vs reports, videos, artifacts | step 3 |
 | home folder, dev leftovers report | step 6 |
-| disk full, no space left, disk space in general | step 1, then 3; use step 6 only if space is still tight |
-| plain "cleanup" | step 1, then 3; offer 4 and 6 only if space is still tight |
+| disk full, no space left, disk space in general | step 1, then 3; if space is still tight, run step 6's read-only scan and present its review rows |
+| plain "cleanup" | step 1, then 3; if space is still tight, offer 4 and run step 6's read-only scan |
 
 ## 0. Reconcile macOS storage (read-only)
 
@@ -141,6 +141,8 @@ node "$VS_DISK_CLEANUP_DIR/scripts/disk-report/scan.mts" > "<scratchpad>/scan.lo
   - **Excluded, never offered:** whole package-manager caches (npm, Yarn, pnpm, uv, pip, Gradle, CocoaPods, Cargo, Go, Bun, Homebrew, node-gyp, Electron). They refill on the next install. Also any *safe* item touched in the last 14 days (`ACTIVE_DAYS`), meaning it is in use and would just rebuild. Both stay in the CSV for growth tracking.
   - **Prune items, offered even while active:** the stale parts of those caches. `pnpm store prune` and `uv cache prune` (drop only unreferenced entries, often a fraction of the size shown), npx envs unused 30+ days, Yarn Berry zips unused 60+ days, Gradle versions (cache plus wrapper) no build ran for 30+ days, the newest kept. Also Codex update leftovers older than a day: `.codex/.tmp/marketplaces/.staging/*`, `marketplace-backup-*` and `.cache/codex-runtimes/codex-runtime-install-*`. Codex never deletes these, and they reach tens of GB.
   - **Let me review first:** sessions, models and Docker always go here, along with worktrees, `~/.vs` artifacts, simulators/AVDs, runtimes and unknown tools' caches. This group needs explicit per-item approval.
+    - Hash-keyed build caches: any `~/.cache/<tool>[/<sub>]` holding 3+ dirs named by a content hash or fingerprint (32+ hex, or 12+ hex plus a suffix). Nothing reads an old hash again, so they grow one build per change. The row keeps the 2 newest by mtime and trashes the rest. If the cache comes from a repo script, suggest that the script prune on write.
+    - Simulator runtimes: each iOS runtime is a 7-9 GB disk image Xcode never removes. A runtime is offered when a newer one of the same major exists or it is unused 60+ days; `xcrun simctl runtime delete` is asynchronous, so measure free space after its state leaves `Deleting`. Device data (`core-simulator`) is a separate, usually smaller row.
     - Colima: on each running profile, the clean command prunes stopped containers and unused images (`docker image prune -a`), then runs `fstrim` in the VM. The VM disk is a sparse file, so a prune without `fstrim` frees nothing on the Mac. Volumes are kept, and stopped profiles only get a `colima delete <profile>` suggestion. Before asking, list each profile's images with `docker --context colima[-<profile>] images`. Images that were built locally can't be pulled again.
   - **Safe to remove:** stale, regenerable items (old project `node_modules`/build dirs, Xcode DerivedData, iOS DeviceSupport).
 - To remove, first show the exact batch, measured sizes, effect on active projects, and whether the operation moves files to Trash or permanently reclaims space. If several batches are on offer, a reply must identify which batch to act on. Once the user approves, generate the script with `--yes` (the y/N prompt would abort in a background run) and run it. Each item uses its tool's own clean command; the `~/.vs` item runs step 3's `vs-artifacts.sh` pipeline, never a whole-dir delete:

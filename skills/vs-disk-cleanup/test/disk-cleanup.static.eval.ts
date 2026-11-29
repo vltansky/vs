@@ -66,6 +66,14 @@ describe('vs-artifacts.sh', () => {
     expect(at('loose/page.html')).toBe('REVIEW');
   });
 
+  it('exits 0 when the last kind dir scanned is empty', () => {
+    const { vs, env } = fixture();
+    fs.mkdirSync(path.join(vs, 'zzz-last/videos'), { recursive: true });
+    const r = spawnSync('bash', [ARTIFACTS], { env, encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+    expect(rows(r.stdout).get(path.join(vs, 'acme-app/videos/2026-01-01-old.mp4'))).toBe('STALE');
+  });
+
   it('trashes only STALE paths under ~/.vs and prunes emptied dirs', () => {
     const { vs, env } = fixture();
     const outside = path.join(tmp, 'outside.txt');
