@@ -55,7 +55,8 @@ Produce ready-to-ship, production-grade code, not prototypes or starting points.
 - Don't pair fonts that are similar but not identical (two geometric sans-serifs, two humanist sans-serifs). Pair on a contrast axis (serif + sans, geometric + humanist) or use one family in multiple weights. <!-- rule:skill-typo-font-pairing-contrast -->
 - Hero / display heading ceiling: clamp() max ≤ 6rem (~96px). Above that the page is shouting, not designing. <!-- rule:skill-typo-hero-ceiling -->
 - Display heading letter-spacing floor: ≥ -0.04em. Anything tighter and letters touch; cramped, not "designed". <!-- rule:skill-typo-tracking-floor -->
-- Use `text-wrap: balance` on h1–h3 for even line lengths; `text-wrap: pretty` on long prose to reduce orphans. <!-- rule:skill-typo-text-wrap-balance -->
+- Use `text-wrap: balance` on h1–h3 for even line lengths; `text-wrap: pretty` on long prose to reduce orphans. Chromium only balances blocks of 6 lines or fewer (Firefox 10), so `balance` on body copy silently does nothing. <!-- rule:skill-typo-text-wrap-balance -->
+- Set `-webkit-font-smoothing: antialiased` (and `-moz-osx-font-smoothing: grayscale`) on the root; macOS otherwise renders text heavier than designed. <!-- rule:skill-typo-font-smoothing -->
 
 <codex>
 One hard typographic ceiling you currently miss:
@@ -75,12 +76,14 @@ One hard typographic ceiling you currently miss:
 - Every animation answers "why": spatial consistency, state, feedback, explanation, or preventing a jarring change. "Looks cool" on a frequent surface is not a reason. <!-- rule:skill-motion-intentional -->
 - Easing: enter/exit → strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)`; on-screen movement → `cubic-bezier(0.77, 0, 0.175, 1)`; hover/color → `ease`. Never `ease-in` on UI. <!-- rule:skill-motion-ease-out-exp -->
 - UI motion stays under 300ms: press 100–160ms, tooltip 125–200ms, menu 150–250ms, modal/drawer 200–500ms. Exit faster than enter. <!-- rule:skill-motion-durations -->
+- Open/close asymmetry applies to surfaces that appear and dismiss (dropdown or modal ~250ms in, ~150ms out). Motion between peer states (tabs, accordions, page slides) keeps the same timing both ways. Never delay a close or a hover-out; dismissal must feel instant. If motion feels late, trim duration before adding delay. <!-- rule:skill-motion-open-close-asymmetry -->
 - Never enter from `scale(0)`; start at `scale(0.95)` + `opacity: 0`. Popovers scale from their trigger (`transform-origin`); modals stay centered. <!-- rule:skill-motion-origin -->
 - CSS transitions (interruptible) for anything triggered repeatedly; keyframes only for one-shot sequences. <!-- rule:skill-motion-transitions-over-keyframes -->
 - Don't animate CSS layout properties unless truly needed. <!-- rule:skill-motion-no-layout-animate -->
 - No bounce by default; springs (bounce 0.1–0.3) only for drag, gestures and playful surfaces. <!-- rule:skill-motion-springs -->
 - Reduced motion is not optional: keep opacity/color fades, drop movement. <!-- rule:skill-motion-reduced-motion -->
-- Staggering items within one list is legitimate (30–80ms apart); one identical fade-in on every section is the tell. Never block interaction during a stagger. <!-- rule:skill-motion-no-section-fade -->
+- Staggering items within one list is legitimate (30–80ms apart, total under ~300ms so the last item is not late; cap the animated count on long lists); one identical fade-in on every section is the tell. Never block interaction during a stagger. <!-- rule:skill-motion-no-section-fade -->
+- Elements already in their default state don't animate on page load: `AnimatePresence initial={false}` (Motion), or no enter class on first render. They animate on later state changes only. <!-- rule:skill-motion-no-first-render -->
 - Reveal animations must enhance an already-visible default. Don't gate content visibility on a class-triggered transition. <!-- rule:skill-motion-reveal-safety -->
 
 #### Interaction
@@ -89,6 +92,7 @@ One hard typographic ceiling you currently miss:
 - Hover effects live inside `@media (hover: hover) and (pointer: fine)`. <!-- rule:skill-interaction-hover-media -->
 - Tooltips: delay the first, open adjacent ones instantly with no animation. <!-- rule:skill-interaction-tooltip-skip-delay -->
 - Dropdowns rendered with `position: absolute` inside an `overflow: hidden` or `overflow: auto` container will be clipped. Use the native `<dialog>` / popover API, `position: fixed`, or a portal to escape the stacking context. <!-- rule:skill-interaction-dropdown-clipping -->
+- **Theme switch snaps, not smears.** Before flipping the theme, inject `*,*::before,*::after{transition:none !important}`, force a reflow (`document.body.offsetHeight`), then remove it on the next frame. Otherwise every color/border/shadow transition fires at once. <!-- rule:skill-interaction-theme-switch-no-transition -->
 
 <gemini>
 **Gemini-specific defect: hard ban.** Never animate `<img>` elements on hover. This includes any `transform` on `:hover` of an image, AND `.group:hover .group-hover\:scale` / `.group:hover .group-hover\:rotate` / `.group:hover .group-hover\:translate` patterns from Tailwind that animate a child image via a parent hover. This is your single most common motion tell; it adds no information (the image isn't an action target) and reads as "AI animated this because it could". If a card needs hover feedback, animate the card's background, border, or shadow. Never the image, never via the image's parent. <!-- rule:skill-interaction-gemini-no-image-hover -->
@@ -99,7 +103,9 @@ One hard typographic ceiling you currently miss:
 - **Concentric radius.** Nested rounded elements: `outer radius = inner radius + padding`. Same radius on parent and child is the most common "feels off" cause. Past 24px of padding, radii are independent. <!-- rule:skill-surface-concentric-radius -->
 - **Shadows for elevation, borders for structure.** Depth comes from layered low-alpha shadows (e.g. `0 0 0 1px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .06), 0 4px 8px rgb(0 0 0 / .04)`), not a gray border. Keep borders for dividers, selection and focus. <!-- rule:skill-surface-shadow-vs-border -->
 - **Optical alignment.** Icon + text buttons get ~2px less padding on the icon side; play triangles and asymmetric glyphs are nudged until they look centered, not measured centered. <!-- rule:skill-surface-optical-alignment -->
-- **Image outlines.** Images on surfaces get `outline: 1px solid rgb(0 0 0 / .1); outline-offset: -1px` so light edges don't bleed into the background. <!-- rule:skill-surface-image-outline -->
+- **Image outlines.** Images on surfaces get `outline: 1px solid rgb(0 0 0 / .1); outline-offset: -1px` so light edges don't bleed into the background; in dark mode use `rgb(255 255 255 / .1)`. Pure black or white only: a tinted or slate outline picks up the surface and reads as dirt on the edge. <!-- rule:skill-surface-image-outline -->
+- **Icons match their text.** Stroke 1.5px beside regular (400) text, 2px beside semibold (600); one icon library and stroke weight per surface. Icons use `currentColor` and take hover/selected/disabled from CSS, not separate assets. <!-- rule:skill-surface-icon-stroke -->
+- **Icon swaps cross-fade.** Contextual or state icons (copy → check, play → pause) animate opacity 0→1, scale 0.25→1, blur 4px→0. With Motion: spring, duration 0.3, bounce 0. Without: keep both icons in the DOM, one absolutely positioned, cross-fade with `cubic-bezier(0.2, 0, 0, 1)`. Static nav and decorative icons don't animate. <!-- rule:skill-surface-icon-swap -->
 - **Numbers align.** `font-variant-numeric: tabular-nums` on anything that updates or sits in columns (counters, tables, timers, prices). <!-- rule:skill-surface-tabular-nums -->
 - **No layout shift.** Media reserves space with `aspect-ratio`; hit areas are ≥44×44px (expand with padding or a pseudo-element when the visual is smaller). <!-- rule:skill-surface-no-shift-hit-area -->
 
