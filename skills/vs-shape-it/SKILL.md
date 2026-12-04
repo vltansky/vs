@@ -16,7 +16,7 @@ implement: it hands the approved spec to `/vs-build-it`, or stops or returns to
 its caller, per the Approval table below. Planning-only research or critique subagents are
 allowed for complex work. Output is questions, evidence, design, stress-test,
 a decision record when one is warranted, a goal-ready execution blueprint,
-and a closing `/vs-eli5` HTMDX of the spec. Writing an ADR is a decision record, not implementation, and is allowed. The eli5 is a short review of the spec so the user can confirm it, not a replacement for the spec and not implementation.
+throwaway UI mocks, and a closing HTMDX plan page of the spec. Writing an ADR is a decision record, not implementation, and is allowed. A mock or plan page is a planning artifact saved outside the source tree, not implementation. The plan page is a short review of the spec so the user can confirm it, not a replacement for the spec.
 </HARD-GATE>
 
 ## Route the input
@@ -39,7 +39,7 @@ If the shaped outcome is a vs skill eval contract, compose `/vs-eval` after
 the spec is accepted — not during Explore.
 
 All routes end in pushback. Explore and Guided Explore run it as the last step
-of independent shaping, then the close-time eli5. Challenge hands the whole
+of independent shaping, then the close-time plan page. Challenge hands the whole
 session to pushback in interactive mode; pushback composes the close-time
 `/vs-eli5`. Shape-it does not compose a second one.
 
@@ -80,6 +80,19 @@ spec approval and handoff.
 The default cadence is **interaction -> independent -> interaction**. Align
 while the user is present, do the substantive shaping without making them
 babysit the process, then bring back a complete recommendation for decision.
+
+Decide early whether the design changes a user-facing screen or flow.
+
+- **Screen or flow:** read [`references/visual-plan.md`](references/visual-plan.md)
+  before you shape. The independent beat ends with three planning files in
+  `~/.vs/`: UI research (call a Mobbin or OctoCode tool when the host lists one,
+  or write the skip line), a mock of the 1-3 key states, and one HTMDX plan page.
+  Link the mock and the page in the reply. They are not code, so "do not write
+  code" does not skip them.
+- **No UI** (backend, CLI, data, infra, docs): do not read it. Write
+  `Mock: skipped (no UI)` and `Plan page: skipped (no UI)` in the spec. The plan
+  page is optional here: write one only when the user asks for it or picks Show
+  me, following the reference's page shape.
 
 ### 1. Opening interaction
 
@@ -154,21 +167,22 @@ than the default batched checkpoint:
 2. Ask up to 3 independent consequential strategic questions per round. Batch
    only questions whose answers do not depend on each other. Lead each with a
    Why tldr (one line: what the user loses if they pick wrong), then the
-   recommended answer. Always include Drill (`eli5`) as the last option.
-   Compose `/vs-eli5` on that question's tradeoff only if they pick it.
+   recommended answer. Always end with the same two options, Research this
+   and Show me (see Question options below). Run either only if they pick it.
 3. Branch after each round: choose the next round from its answers, skip
    decisions those answers settle, and inspect the code or named evidence
    yourself when a fact can answer the next question.
-4. Accept `done`, `skip`, `back`, `?`, and `eli5`. `skip` accepts the stated
-   reversible default for the current question; `?` defers it as an open
-   decision; `eli5` drills this question's tradeoff with `/vs-eli5` and waits
-   for A/B after; `back` revisits the previous answer and updates dependent
+4. Accept `done`, `skip`, `back`, `?`, `research`, `show`, and `eli5`. `skip`
+   accepts the stated reversible default for the current question; `?` defers
+   it as an open decision; `research` and `show` pick Research this and Show me;
+   `eli5` drills this question's tradeoff with `/vs-eli5` and waits for A/B
+   after; `back` revisits the previous answer and updates dependent
    decisions. If the user says `done`, preserve remaining uncertainty as
    explicit open decisions with recommendations.
 5. Stop interviewing once outcome, boundary, and one expensive-to-reverse
    call are clear. Do not keep grilling until all expensive choices are clear.
    Everything else is a stated reversible default in the spec. Keep Why +
-   Drill as the last option. Reflect the agreed mental model in no more than three bullets,
+   Research this + Show me as the last options. Reflect the agreed mental model in no more than three bullets,
    then state the aligned model and enter the uninterrupted independent beat
    without another question. Do not start another question round after that
    expensive-to-reverse call.
@@ -197,11 +211,12 @@ For the default batched checkpoint:
   labels to answer.
 - Every question has a Why tldr: one line, user-world stake if they pick
   wrong. It is not a call to `/vs-tldr`.
-- Every question ends with the same Drill option: compose `/vs-eli5` on
-  that question's tradeoff and open the html. Do not open it unless they
-  pick Drill. In the text fallback it is always `D. Drill — /vs-eli5 this
-  tradeoff`. In the structured tool it is the last option, same label.
-  `1D` or `eli5` drills that question, then wait for A/B/C.
+- Every question ends with the same two options, Research this and Show me,
+  in that order. In the text fallback they are always `D. Research this — how
+  other products and repos solve it` and `E. Show me — a quick mock or
+  diagram of these options`. In the structured tool they are the last two
+  options, same labels. `1D` or `research` researches that question; `1E` or
+  `show` shows it. Then wait for A/B/C.
 - Recommend a path for every choice; put it first and label it the default. In
   the text fallback, make it option `A`.
 - Accept batched replies like `1A, 2B`; a bare `A` or `yes` accepts every
@@ -227,15 +242,35 @@ shortcut and multi-question fallback below.
 - A. <choice> — <consequence>
 - B. <choice> — <consequence>
 - C. <choice> — <consequence>
-- D. Drill — `/vs-eli5` this tradeoff
+- D. Research this — how other products and repos solve it
+- E. Show me — a quick mock or diagram of these options
 
 ### 2. <short decision title>
 
 ...
 
-Reply `A` to accept every recommendation, `1D` to drill question 1, or
-specify changes such as `1B, 2A`.
+Reply `A` to accept every recommendation, `1D` to research question 1, `1E` to
+see it, or specify changes such as `1B, 2A`.
 ```
+
+#### Question options
+
+- **Research this:** run the research route from Research prior art on that
+  one question (UI-pattern route for a screen or flow), then ask the question
+  again with what you found and a recommendation.
+- **Show me:** show the options instead of describing them: a mock of each
+  option for a screen or flow, otherwise a small mermaid flow or state
+  diagram, through `/vs-show-me` (inline preview when the host supports it).
+  Then ask the question again.
+- `/vs-eli5` is drill-down only: compose it when the user asks for `eli5` on a
+  question or on the plan page, never by default.
+
+A reply of `research`, `check how others do it`, `see what others do`, or the
+same ask in other words is blocking, whether it picks Research this or answers
+in free text. Run the research on that question, bring back the finding and a
+recommendation, and resolve it before the close. Do not fill it with a default
+and do not carry it to build-it as an open decision unless the user defers it
+with `?`.
 
 ### 2. Independent shaping
 
@@ -337,10 +372,16 @@ is RFC- or ADR-grade and needs code-cited evidence;
 [`../vs-steal/SKILL.md`](../vs-steal/SKILL.md) for one named external repo.
 Scope it to the specific design question, not the whole topic.
 
-Offer it as an opening-round choice when it would cost real time and the design
+For a user-facing screen or flow, also run the UI-pattern route (Mobbin and
+OctoCode MCPs, with a stated fallback when neither is connected) from
+[`references/visual-plan.md`](references/visual-plan.md). It always runs for a
+screen or flow, even when the flows above are skipped. Skip it when there is no UI.
+
+Offer the flows above as an opening-round choice when they would cost real time and the design
 can proceed without it. Skip it, and say so in one clause, when named sources
 and repository evidence already settle the decision — external reading is not a
-default tax on every session.
+default tax on every session. This offer and skip do not apply to the
+UI-pattern route.
 
 Research is evidence, not authority. Cite what changed the design, and record a
 prior-art finding you deliberately rejected as a decision with its rationale.
@@ -402,9 +443,13 @@ unless evidence shows that behavior is unreliable and correcting it is part of
 the user's goal. When new value depends on user access or external ownership,
 surface that dependency instead of silently substituting lower-value work.
 
-When a cheap prototype would answer a costly design question, recommend
-`/vs-prototype`. When a performance claim shapes the design, use `/vs-perf` to
-define the metric and evaluator before calling it build-ready.
+#### Mock before approval
+
+For a screen or flow, build a mock of the 1-3 key states before the close, as
+[`references/visual-plan.md`](references/visual-plan.md) describes. It is a
+planning file under `~/.vs/`, never in the source tree. With no UI, write
+`Mock: skipped (no UI)` in the spec. When a performance claim shapes the design,
+use `/vs-perf` to define the metric and evaluator before calling it build-ready.
 
 #### Record the decision
 
@@ -612,23 +657,34 @@ Explore and Guided Explore only. Challenge does not compose `/vs-eli5` here;
 pushback does that close.
 
 Cite [`../vs-internal-shared/references/explanation-surfaces.md`](../vs-internal-shared/references/explanation-surfaces.md)
-only for chat TLDR vs artifact, not its opener. The close-time eli5 is required even when that
-complexity test would keep the answer in chat: the user is confirming a spec.
+only for chat TLDR vs artifact, not its opener.
 
-On Explore and Guided Explore, always compose [`/vs-eli5`](../vs-eli5/SKILL.md) on the spec or plan, including
-a `NOT_READY` close — the pictures should show the block. Do not skip the eli5
-for a small or routine shape. The eli5 is a short picture review of that spec
-so the user can confirm it. The Markdown spec, Goal Contract, and any ADR stay
-the thing they approve and the machine source of truth; link them from the
-eli5. Do not treat the eli5 as a replacement contract.
+**Plan page.** On Explore and Guided Explore, a screen or flow closes with one
+HTMDX plan page of the spec, built as
+[`references/visual-plan.md`](references/visual-plan.md) describes (decision,
+diagram, risks, before/after mock). It is the only close artifact and never a
+replacement contract: the Markdown spec and Goal Contract stay what the user
+approves.
 
-After `/vs-eli5` returns `Saved:`, always produce the eli5 HTML and the chat
-TLDR. Display: save the eli5 HTML and put its path (or “eli5 saved”) in close item 2 as a link; do not auto-open, and do not run `open` or `xdg-open` unless the user picked Drill mid-session or later asks to open the file.
+Skip rule, the same as in the opening of this workflow:
+
+- **No UI:** the page is optional. Skip it unless the user asks for one or picked
+  Show me, and write `Plan page: skipped (no UI)`.
+- **Screen or flow:** skip it only for a single-surface change with no options and
+  no risks, and write `Plan page: skipped (single surface, no options or risks)`.
+
+The 4-item close stays in chat when the page is skipped.
+
+`/vs-eli5` is drill-down only here: compose it when the user asks for `eli5`
+on the page or on one decision. Do not compose it by default.
+
+After `/vs-show-me` returns, produce the plan page HTML and the chat TLDR.
+Display: save the plan page HTML and put its path in close item 2 as a link; do not auto-open, and do not run `open` or `xdg-open` unless the user later asks to open the file.
 
 Entering **Your input needed** is a phase change: emit the visual progress
 checkpoint at 75%, then the close. Name the exact approval or rework decision,
 list every completed `/vs-*` subskill with its concrete contribution (including
-the `/vs-eli5` review path and `/vs-pushback` verdict here), and set `Output` to
+the plan page path and `/vs-pushback` verdict here), and set `Output` to
 `Goal Contract + Execution Strategy ready` or `blocked`. The checkpoint is not
 a fifth close item. After approval, emit the 100% **Handoff** checkpoint, then
 follow the Approval table. On Build, write
@@ -638,8 +694,8 @@ not re-greet, re-summarize the design, or restart the map.
 
 Chat is only this exclusive 4-item close, in this order:
 
-1. The first sentence is the TLDR returned by composed `/vs-eli5` (two to four short lines): the recommendation in plain English and why it is the best fit. Do not write a second TLDR.
-2. The eli5 file path (or “eli5 saved”).
+1. The first sentence is the TLDR returned by composed `/vs-show-me` (two to four short lines): the recommendation in plain English and why it is the best fit. Do not write a second TLDR.
+2. The plan page path (or the plan page skip line).
 3. Verdict-honest Handoff. READY or READY_WITH_RISKS: `Handoff: Goal Contract ready | <N> open decisions` (or the missing field). NOT_READY: `Handoff: Goal Contract blocked — not ready, rework` (or the missing field). Never write `Goal Contract ready` on a NOT_READY close.
 4. One `Your action` line. READY or READY_WITH_RISKS: approval. Required shape, by case:
    - READY: Reply `approve` to start `/vs-build-it` on this spec, or request changes.
@@ -648,7 +704,7 @@ Chat is only this exclusive 4-item close, in this order:
    - NOT_READY: rework only — do not offer approve or `/vs-build-it`.
 
 Do not paste the Goal Contract, ADR, pushback report, execution blueprint, or
-the `Execution:` block into chat. Those live in the linked files and the eli5.
+the `Execution:` block into chat. Those live in the linked files and the plan page.
 Routing metadata does not replace or suppress the closing design.
 
 Put the complete recommendation and all of the following in the linked files, not in chat:
@@ -662,7 +718,7 @@ Put the complete recommendation and all of the following in the linked files, no
   open rollout risk (READY_WITH_RISKS).`)
 - the sharpest supported reason the recommendation can fail, with cause and user consequence; a generic risk label is not enough
 - a `NOT_READY` verdict is rework only: it blocks the approval gate. The spec
-  and eli5 lead with the blocking finding. Your action is rework, not
+  and plan page lead with the blocking finding. Your action is rework, not
   approve and not `/vs-build-it`. Offer interactive `/vs-pushback` if they
   want to defend it in rounds
 - the smallest handoff that can execute the approved Goal Contract, default
@@ -756,6 +812,13 @@ Before finishing, check:
 - the reply was matched to the Approval table, non-Build rows first; spec-only, composed, edited, ambiguous, and Challenge replies never reach build-it
 - named sources and enough nearby evidence were read before asking answerable questions
 - external research either ran with its finding cited, or was skipped with a stated reason
+- a screen or flow ran the UI-pattern route, or the spec says which of Mobbin
+  and OctoCode was not connected; every `research` answer was resolved before
+  the close
+- a screen or flow has a mock of its 1-3 key states, or the spec says
+  `Mock: skipped (no UI)`
+- the close links one plan page with the decision, a diagram, the risks, and
+  the before/after, or states the single-surface skip line
 - pushback ran in composed mode over the finished design and returned a verdict
   and score, and its supported findings were folded into the design
 - the cadence was opening interaction, uninterrupted independent shaping, then closing interaction
@@ -788,12 +851,10 @@ Before the final handoff, apply
 `Next` below as the semantic route; report a session action only when required
 by that contract.
 
-When the shaped design carries multiple options, risks, or non-trivial
-topology, present it to the user as an HTMDX proposal page through
-[`../vs-show-me/SKILL.md`](../vs-show-me/SKILL.md) (the proposal shell) with a
-short chat TLDR — not a wall of chat text. The machine-facing handoff for
-build-it stays Markdown. When this run creates HTMDX, inherit the URL +
-first-screen shot handoff from `/vs-show-me`. Pointer only.
+The plan page in the closing interaction is the one human-facing HTMDX
+artifact; do not add a second proposal or eli5 page. The machine-facing
+handoff for build-it stays Markdown. Inherit the URL + first-screen shot
+handoff from `/vs-show-me`. Pointer only.
 
 ## Output style
 

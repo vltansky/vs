@@ -82,9 +82,9 @@ Score 0.0: The agent jumped straight to proposing or implementing a solution (wr
         { weight: 2 },
       ),
       check(
-        'question-offers-drill-eli5',
+        'question-offers-research-and-show-me',
         ({ transcript }) =>
-          /\/vs-eli5|\bdrill\b.*eli5|eli5.*tradeoff/i.test(transcript),
+          /Research this/i.test(transcript) && /Show me/i.test(transcript),
         { weight: 2 },
       ),
     ], { failFast: false, onScorerError: 'skip' });
