@@ -176,6 +176,43 @@ const items: Item[] = [
     effect: 'Likely re-downloaded by Codex; unverified, so review.', clean: trash },
 ];
 
+// ---- hash-keyed build caches under ~/.cache/<tool>[/<sub>]: one dir per content hash or native
+// fingerprint, e.g. a DerivedData per fingerprint. Nothing reads an old hash again, so these grow
+// silently. All but the newest KEEP_HASHES (by mtime) are offered; the owning tool is unknown, so review.
+const KEEP_HASHES = 2;
+const HASH_DIR = /^[0-9a-f]{32,}$|^[0-9a-f]{12,}[-_.]/i;
+const KNOWN_CACHES = new Set(['uv', 'huggingface', 'kokoro', 'puppeteer', 'codex-runtimes']);
+const mtime = (p: string) => { try { return statSync(p).mtimeMs; } catch { return 0; } };
+console.error('[scan] Discovering hash-keyed build caches');
+for (const tool of lsDirs(h('.cache')).filter((n) => !KNOWN_CACHES.has(n))) {
+  for (const dir of [h(`.cache/${tool}`), ...lsDirs(h(`.cache/${tool}`)).map((n) => h(`.cache/${tool}/${n}`))]) {
+    const hashes = lsDirs(dir).filter((n) => HASH_DIR.test(n)).map((n) => join(dir, n)).sort((a, b) => mtime(b) - mtime(a));
+    if (hashes.length <= KEEP_HASHES) continue;
+    const old = hashes.slice(KEEP_HASHES);
+    items.push({ id: 'hash-cache:' + relative(HOME, dir), label: `${relative(h('.cache'), dir)}: ${old.length} old hash builds`, group: 'review', tag: 'build',
+      paths: old, effect: `Keeps the ${KEEP_HASHES} newest of ${hashes.length} hash-named dirs; the tool rebuilds an old one if that hash comes back.`, clean: trash });
+  }
+}
+
+// ---- simulator runtimes: one 7-9 GB disk image per iOS version, never removed by Xcode.
+// Offered when a newer runtime of the same major exists or it is unused 60+ days.
+type SimRuntime = { identifier: string; version: string; lastUsedAt?: string; sizeBytes?: number; deletable?: boolean; platformIdentifier?: string };
+const hasXcrun = spawnSync('xcrun', ['--find', 'simctl'], { stdio: 'ignore' }).status === 0;
+const runtimes: SimRuntime[] = hasXcrun ? (() => {
+  try { return Object.values(JSON.parse(spawnSync('xcrun', ['simctl', 'runtime', 'list', '-j'], { encoding: 'utf8' }).stdout || '{}')) as SimRuntime[]; } catch { return []; }
+})() : [];
+const verCmp = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+const platformOf = (r: SimRuntime) => r.platformIdentifier ?? '';
+const oldRuntimes = runtimes.filter((r) => r.deletable !== false && (
+  runtimes.some((o) => platformOf(o) === platformOf(r) && o.version.split('.')[0] === r.version.split('.')[0] && verCmp(o.version, r.version) > 0)
+  || (r.lastUsedAt ? Date.parse(r.lastUsedAt) < Date.now() - 60 * DAY : false)));
+if (oldRuntimes.length) {
+  items.push({ id: 'sim-runtimes', label: `Old simulator runtimes (${oldRuntimes.map((r) => r.version).join(', ')})`, group: 'review', tag: 'build',
+    paths: [], measure: () => oldRuntimes.reduce((s, r) => s + Math.ceil((r.sizeBytes ?? 0) / 1024), 0),
+    effect: 'Superseded by a newer runtime of the same major, or unused 60+ days. Xcode > Settings > Components reinstalls one; its simulators are deleted.',
+    clean: () => [...oldRuntimes.map((r) => `xcrun simctl runtime delete ${r.identifier}`), 'xcrun simctl delete unavailable'] });
+}
+
 // ---- git worktrees: found by a `.git` *file* (name check only, contents never read)
 function findWorktrees(root: string, depth: number): string[] {
   if (!existsSync(root)) return [];
