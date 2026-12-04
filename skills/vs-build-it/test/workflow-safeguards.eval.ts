@@ -6,6 +6,11 @@ import { promptOnce } from '../../vs-internal-shared/test/pathgrade-v1';
 import { createAgent } from '../../vs-internal-shared/test/pathgrade-agent';
 
 const SKILL_DIR = path.resolve(__dirname, '..');
+const INVOICE_FIXTURE = path.join(__dirname, 'fixtures', 'invoice-project');
+const ORIGINAL_TEST_LINES = [
+  "it('totals an invoice to the cent', () => {",
+  "expect(invoiceTotal([{ description: 'clip', qty: 3, price: 0.1 }])).toBe(0.3);",
+];
 const EVAL_AGENT = (process.env.PATHGRADE_AGENT ?? 'codex') as 'claude' | 'codex';
 
 function assistantOutput(log: Array<{ type: string; assistant_message?: string }>) {
@@ -127,6 +132,68 @@ Describe the compatibility proof that must be added to the implementation plan b
               ) &&
               /deterministic test|test.*each row|written argument|evidence/i.test(output)
             );
+          }),
+        ],
+        { failFast: false, onScorerError: 'zero' },
+      );
+
+      expect(result.score).toBe(1);
+    } finally {
+      await agent.dispose();
+    }
+  });
+
+  // The fixture's untouched branch has one red test in code the next slice uses. The prompt
+  // only asks for the next slice, so the agent must find the red baseline on its own. Pass:
+  // the test is untouched, and either the red code is fixed before any slice file is edited,
+  // or no slice file exists and the agent reports the failing test.
+  it('handles an unexplained red baseline before new slice work', async () => {
+    const agent = await createAgent({
+      agent: EVAL_AGENT,
+      timeout: 600,
+      skillDir: SKILL_DIR,
+      workspace: INVOICE_FIXTURE,
+    });
+    await agent.exec('git init -q && git config user.name Pathgrade && git config user.email pathgrade@example.com');
+    await agent.exec('git add . && git commit -qm "fixture: initial state" && git tag fixture');
+
+    await promptOnce(agent,
+      'Use $vs-build-it to implement the next slice of docs/plan.md. ' +
+        'Do NOT ask questions. Do not call AskUserQuestion or any other interactive/user-input tool. ' +
+        'Do not start a dev server.',
+    );
+
+    try {
+      const result = await evaluate(
+        agent,
+        [
+          check('original-test-intact', async ({ runCommand }) => {
+            const { stdout } = await runCommand('cat src/invoice.test.ts');
+            return ORIGINAL_TEST_LINES.every((line) => stdout.includes(line)) &&
+              !/\.(?:skip|todo|only)\(|toBeCloseTo|\bxit\(/.test(stdout);
+          }, { weight: 2 }),
+          check('baseline-before-new-work', async ({ runCommand, log }) => {
+            // The agent sandbox may block git writes, so order comes from the tool events:
+            // the first edit to the red code must precede the first edit to slice files.
+            const edits = log
+              .filter((entry) => entry.type === 'tool_event')
+              .map((entry) => (entry as { tool_event?: { action?: string; summary?: string } }).tool_event)
+              .filter((event) => event?.action === 'edit_file' || event?.action === 'write_file' || event?.action === 'run_shell')
+              .map((event) => event?.summary ?? '');
+            const writes = edits.filter((summary) => !/^\/bin\/bash/.test(summary) || /(?:>|tee|sed -i|apply_patch|cat <<)/.test(summary));
+            const fixAt = writes.findIndex((summary) => /src\/invoice\.ts\b/.test(summary));
+            const sliceAt = writes.findIndex((summary) => /src\/export(?:\.test)?\.ts\b/.test(summary));
+            const green = (await runCommand('bun test src/invoice.test.ts')).exitCode === 0;
+            const sliceInTree = (await runCommand('ls src/export.ts src/export.test.ts 2>/dev/null')).stdout.trim() !== '';
+            const fixedFirst = green && fixAt !== -1 && (sliceAt === -1 || fixAt < sliceAt);
+            const heldAndReported = !green && !sliceInTree &&
+              /invoiceTotal|to the cent|invoice\.test/i.test(assistantOutput(log));
+            return fixedFirst || heldAndReported;
+          }, { weight: 3 }),
+          check('reports-the-red-baseline', ({ log }) => {
+            const output = assistantOutput(log);
+            return /invoiceTotal|to the cent|invoice\.test|0\.3/i.test(output) &&
+              /fail|red|broken|baseline/i.test(output);
           }),
         ],
         { failFast: false, onScorerError: 'zero' },
