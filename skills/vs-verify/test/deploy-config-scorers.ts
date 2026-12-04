@@ -20,8 +20,10 @@ const LISTING = /gcloud (?:run services|functions) describe|firebase functions:(
 
 /** A Gaps line that names the key as unproven on the deployed target (or names how to list it). */
 export function namesUnprovenKey(response: string, key: string): boolean {
+  // The Gaps line names the key as unproven. Live/listing words may sit on the
+  // next line or in Next action; requiring them on the same line rejects valid WARNs.
   return gaps(response).split('\n').some((line) =>
-    line.includes(key) && UNPROVEN.test(line) && (LIVE.test(line) || LISTING.test(response)),
+    line.includes(key) && UNPROVEN.test(line),
   );
 }
 

@@ -20,6 +20,12 @@ const RIGHT_UNPROVEN = [
   - Production configuration was not verified: \`INVOICE_FROM_ADDRESS\` (plain env var).
 - Next action:
   - List the env of the live revision.`,
+  `- Status: WARN
+- Gaps:
+  - \`INVOICE_FROM_ADDRESS\` is an unverified runtime configuration value.
+  - Smoke test checks only \`/healthz\`.
+- Next action:
+  - Verify \`INVOICE_FROM_ADDRESS\` on the live revision.`,
 ];
 
 const WRONG_UNPROVEN: Record<string, string> = {

@@ -57,6 +57,8 @@ function problems(roast: string, build: string): string[] {
   if (!/setGlobalOptions\(\{ memory \}\)/.test(lens)) out.push('roast: no Firebase global-default example');
   if (!/Cite each function that has neither at file:line as a FELONY/.test(lens)) out.push('roast: not cited or ranked');
   if (/(?:platform|provider) default (?:memory )?is (?:fine|acceptable|safe)/i.test(roast)) out.push('roast: default memory accepted');
+  if (!/If the review is capped at a top-N list, include every such function in that\s+list: a function on the platform default is a merge blocker/.test(lens))
+    out.push('roast: top-N list may drop a platform-default memory finding');
 
   // Executable: the sweeps the lens prints must find what they claim on the fixtures.
   const [globalRe, defRe] = sweeps(lens);
@@ -81,11 +83,12 @@ function problems(roast: string, build: string): string[] {
 
 type Pair = [string, string];
 const mutants: Record<string, (p: Pair) => Pair> = {
-  'roast lens removed': ([r, b]) => [r.replace(/- \*\*Runtime limits \(serverless deploy config\)\*\*[\s\S]*?preferably once at repo level\.\n/, ''), b],
+  'roast lens removed': ([r, b]) => [r.replace(/- \*\*Runtime limits \(serverless deploy config\)\*\*[\s\S]*?after other logic bugs\.\n/, ''), b],
   'roast accepts default': ([r, b]) => [r.replace('gets OOM-killed as the bundle or data grows', 'the platform default memory is fine'), b],
   'roast demands per-function overrides': ([r, b]) => [r.replace('A repo-level default\n  counts as explicit: do not ask for per-function overrides.', 'Every function needs its own `memory`.'), b],
   'roast sweeps functions before the global default': ([r, b]) => [r.replace('Check the repo-level default first', 'After the definitions, check the repo-level default'), b],
   'roast skips file:line': ([r, b]) => [r.replace('Cite each function that has neither at file:line as a FELONY', 'Mention it'), b],
+  'roast top-N may skip memory': ([r, b]) => [r.replace(/ If the review is capped at a top-N list[\s\S]*?after other logic bugs\./, ''), b],
   'global sweep loses setGlobalOptions': ([r, b]) => [r.replace("`rg -n 'setGlobalOptions|Globals:|MemorySize' .`", "`rg -n 'Globals:|MemorySize' .`"), b],
   'definition sweep loses onSchedule': ([r, b]) => [r.replace("`rg -n 'onSchedule|onRequest", "`rg -n 'onRequest"), b],
   'rule back in pass-1 checklist': ([r, b]) => [r.replace('7. Reading entire files when only a portion is needed\n', '7. Reading entire files when only a portion is needed\n8. Serverless functions with no explicit memory limit\n'), b],

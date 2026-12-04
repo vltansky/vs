@@ -344,6 +344,9 @@ Gather intel first: imports/exports, callers, tests. Then sweep all scan lenses 
   `rg -n 'onSchedule|onRequest|onCall|onDocument|onTask|runWith\(|MemorySize|google_cloudfunctions' <scope>`.
   Cite each function that has neither at file:line as a FELONY, and set one
   value sized from the measured footprint, preferably once at repo level.
+  If the review is capped at a top-N list, include every such function in that
+  list: a function on the platform default is a merge blocker, not a later note
+  after other logic bugs.
 
 For the **Architecture** lens, when changed code suggests a structural
 regression, load and follow
