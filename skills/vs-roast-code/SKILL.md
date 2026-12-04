@@ -332,6 +332,23 @@ Gather intel first: imports/exports, callers, tests. Then sweep all scan lenses 
 - **Security** — injection, unsafe input, missing auth
 - **Architecture** — structural regressions, god objects, circular deps, mixed concerns
 - **Error handling** — swallowed exceptions, silent failures, empty catches
+- **Runtime limits (serverless deploy config)** — only when scope defines a
+  Cloud Function, Lambda, Cloud Run service, or scheduled job. A function runs
+  on the platform default memory when neither its own options nor a repo-level
+  default sets `memory`, and it gets OOM-killed as the bundle or data grows.
+  Check the repo-level default first (`setGlobalOptions({ memory })`, SAM
+  `Globals.Function.MemorySize`, a Terraform or `firebase.json` default):
+  `rg -n 'setGlobalOptions|Globals:|MemorySize' .`. A repo-level default
+  counts as explicit: do not ask for per-function overrides. When it covers the
+  functions, say so in the review (name `setGlobalOptions` or the global memory
+  default); do not stay silent. Then find each
+  definition in scope and read its options object:
+  `rg -n 'onSchedule|onRequest|onCall|onDocument|onTask|runWith\(|MemorySize|google_cloudfunctions' <scope>`.
+  Cite each function that has neither at file:line as a FELONY, and set one
+  value sized from the measured footprint, preferably once at repo level.
+  If the review is capped at a top-N list, include every such function in that
+  list: a function on the platform default is a merge blocker, not a later note
+  after other logic bugs.
 
 For the **Architecture** lens, when changed code suggests a structural
 regression, load and follow
