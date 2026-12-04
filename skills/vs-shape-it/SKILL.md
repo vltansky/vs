@@ -81,23 +81,18 @@ The default cadence is **interaction -> independent -> interaction**. Align
 while the user is present, do the substantive shaping without making them
 babysit the process, then bring back a complete recommendation for decision.
 
-For a user-facing screen or flow, the independent beat ends with three
-artifacts, in order:
+Decide early whether the design changes a user-facing screen or flow.
 
-1. **UI research:** call a Mobbin or OctoCode tool when the host lists one, or
-   write the UI research skip line.
-2. **Mock:** write an HTML mock of the 1-3 key states.
-3. **Plan page:** write one HTMDX plan page (decision, diagram, risks,
-   before/after mock) and link it and the mock in the reply. The diagram is a
-   mermaid block, a `<Machine>`, or inline SVG, never ASCII arrows. In plain
-   HTML, a mermaid block is `<pre class="mermaid">flowchart LR ...</pre>` plus
-   the mermaid ESM script.
-
-Every Explore close has the plan page, with or without UI (a backend or CLI
-change still gets one, with no mock), unless its skip rule applies. These are planning files under `~/.vs/`, not code, so "do not write
-code" does not skip them. Details are in Research prior art, Mock before
-approval, and the Closing interaction step, which sits near the end of this
-file; read them before you close.
+- **Screen or flow:** read [`references/visual-plan.md`](references/visual-plan.md)
+  before you shape. The independent beat ends with three planning files in
+  `~/.vs/`: UI research (call a Mobbin or OctoCode tool when the host lists one,
+  or write the skip line), a mock of the 1-3 key states, and one HTMDX plan page.
+  Link the mock and the page in the reply. They are not code, so "do not write
+  code" does not skip them.
+- **No UI** (backend, CLI, data, infra, docs): do not read it. Write
+  `Mock: skipped (no UI)` and `Plan page: skipped (no UI)` in the spec. The plan
+  page is optional here: write one only when the user asks for it or picks Show
+  me, following the reference's page shape.
 
 ### 1. Opening interaction
 
@@ -377,21 +372,10 @@ is RFC- or ADR-grade and needs code-cited evidence;
 [`../vs-steal/SKILL.md`](../vs-steal/SKILL.md) for one named external repo.
 Scope it to the specific design question, not the whole topic.
 
-For a user-facing screen or flow, always run the **UI-pattern route** on the
-screen or flow the design changes, even when the flows above are skipped:
-
-- **Mobbin MCP**, when connected: how shipping products lay out this screen or
-  flow. Name 2-3 references and the pattern each one uses.
-- **OctoCode MCP**, when connected: how open repos implement it. Follow
-  [`../vs-octocode/SKILL.md`](../vs-octocode/SKILL.md); its CLI fallback
-  counts as connected.
-
-Check the host's tool list for a Mobbin or OctoCode tool and call it when one
-is there; do not install or sign in to anything. When only
-one is connected, use it and name the missing one. When neither is connected,
-write `UI research: Mobbin and OctoCode not connected — skipped` in the spec
-and on the plan page, then continue from repository evidence. A host web
-search may stand in, labeled as such. Skip the route when there is no UI.
+For a user-facing screen or flow, also run the UI-pattern route (Mobbin and
+OctoCode MCPs, with a stated fallback when neither is connected) from
+[`references/visual-plan.md`](references/visual-plan.md). It always runs for a
+screen or flow, even when the flows above are skipped. Skip it when there is no UI.
 
 Offer the flows above as an opening-round choice when they would cost real time and the design
 can proceed without it. Skip it, and say so in one clause, when named sources
@@ -461,25 +445,11 @@ surface that dependency instead of silently substituting lower-value work.
 
 #### Mock before approval
 
-For a user-facing screen or flow, build the 1-3 key states the design changes
-as a mock before the close: the screen before and after, plus the one state
-most likely to surprise (empty, error, or the new step). Reuse `/vs-prototype`'s
-inline-preview route
-([`inline-preview.md`](../vs-internal-shared/references/inline-preview.md));
-when the host has no inline preview, write one standalone HTML mock under
-`~/.vs/$PROJECT_ID/`, never in the source tree. Use the real labels and the
-real neighboring controls from the code you read. The mock is throwaway: it
-answers what the user will see, not how it is built. It goes on the plan page
-as the before/after.
-
-Skip it when the change has no UI (backend, CLI, data, infra, docs) and write
-`Mock: skipped (no UI)` in the spec. When the user picks Show me on a UI
-question during the opening, that mock counts; extend it instead of starting
-over.
-
-When a cheap prototype would answer a costly design question beyond the look of
-the screen, recommend `/vs-prototype`. When a performance claim shapes the design, use `/vs-perf` to
-define the metric and evaluator before calling it build-ready.
+For a screen or flow, build a mock of the 1-3 key states before the close, as
+[`references/visual-plan.md`](references/visual-plan.md) describes. It is a
+planning file under `~/.vs/`, never in the source tree. With no UI, write
+`Mock: skipped (no UI)` in the spec. When a performance claim shapes the design,
+use `/vs-perf` to define the metric and evaluator before calling it build-ready.
 
 #### Record the decision
 
@@ -689,31 +659,21 @@ pushback does that close.
 Cite [`../vs-internal-shared/references/explanation-surfaces.md`](../vs-internal-shared/references/explanation-surfaces.md)
 only for chat TLDR vs artifact, not its opener.
 
-**Plan page.** On Explore and Guided Explore, close with one HTMDX plan page of the spec,
-including a `NOT_READY` close, where the page leads with the block. This is the
-only close artifact. Build it with [`/vs-show-me`](../vs-show-me/SKILL.md) from
-its proposal shell (`assets/proposal.html`). The page holds, in this order:
+**Plan page.** On Explore and Guided Explore, a screen or flow closes with one
+HTMDX plan page of the spec, built as
+[`references/visual-plan.md`](references/visual-plan.md) describes (decision,
+diagram, risks, before/after mock). It is the only close artifact and never a
+replacement contract: the Markdown spec and Goal Contract stay what the user
+approves.
 
-1. **Decision:** the recommendation in plain words, why it wins, and the
-   alternatives it beat.
-2. **Diagram:** one mermaid flow or state diagram of what changes, or
-   `<Machine>` when each state has a screen. Without the shell, draw it as
-   inline SVG. Never ASCII arrows or a `<pre>` box drawing: that is prose, not a
-   diagram.
-3. **Risks:** the sharpest way it can fail, the pushback verdict, and the open
-   decisions.
-4. **Before/after:** the mock from Mock before approval, in `<Mock>` or as
-   matched stills. With no UI, show the before/after behavior as a short
-   example instead.
+Skip rule, the same as in the opening of this workflow:
 
-Also show what the UI-pattern route found, or its skip line. Link the Markdown
-spec, Goal Contract, and any ADR: they stay the thing the user approves and the
-machine source of truth. Do not treat the plan page as a replacement contract.
+- **No UI:** the page is optional. Skip it unless the user asks for one or picked
+  Show me, and write `Plan page: skipped (no UI)`.
+- **Screen or flow:** skip it only for a single-surface change with no options and
+  no risks, and write `Plan page: skipped (single surface, no options or risks)`.
 
-Skip the plan page only for a single-surface task with no options and no
-risks, for example one copy fix or one config value. Then close item 2 is
-`Plan page: skipped (single surface, no options or risks)` and the 4-item close
-stays in chat.
+The 4-item close stays in chat when the page is skipped.
 
 `/vs-eli5` is drill-down only here: compose it when the user asks for `eli5`
 on the page or on one decision. Do not compose it by default.

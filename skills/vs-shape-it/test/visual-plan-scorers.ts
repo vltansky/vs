@@ -38,23 +38,60 @@ export function linkedHtml(reply: string, files: HtmlFile[]) {
   return files.filter((f) => reply.includes(f.path) || reply.includes(basename(f.path)));
 }
 
-/** A mock file, an HTMDX <Mock>, or a page that draws real screen controls. */
-export function isMock(f: HtmlFile) {
+/** What makes a page a mock of one fixture's target screen: its real labels. */
+export type ScreenTarget = { labels: RegExp[]; min: number };
+
+export const SETTINGS_SCREEN: ScreenTarget = {
+  labels: [/notifications/i, /\bpush\b/i, /\bemail\b/i, /digest|mentions/i, /pause|resume|snooze/i],
+  min: 4,
+};
+
+export const INVOICES_SCREEN: ScreenTarget = {
+  labels: [/invoices?/i, /customer/i, /amount/i, /\bstatus\b/i, /mark(ed)?\s+(as\s+)?paid/i, /\bdue\b/i],
+  min: 4,
+};
+
+function isHtmdx(f: HtmlFile) {
+  return /<script[^>]*type=["']text\/htmdx["']/i.test(f.content);
+}
+
+// An HTMDX plan page carries the proposal shell, whose own markup has buttons
+// and inputs. Judge only its source, and call it a mock only when it embeds one.
+function pageText(f: HtmlFile) {
+  return isHtmdx(f) ? planPageBody(f.content, 200000) : f.content;
+}
+
+function showsTarget(f: HtmlFile, target: ScreenTarget) {
+  const text = pageText(f);
+  return target.labels.filter((l) => l.test(text)).length >= target.min;
+}
+
+function hasMockShape(f: HtmlFile) {
+  if (isHtmdx(f)) return /<Mock\b/.test(pageText(f));
   return (
     /mock/i.test(basename(f.path)) ||
-    /<Mock\b/.test(f.content) ||
-    /<(button|select|input)\b/i.test(f.content)
+    /<(button|select|input|table|tr)\b/i.test(f.content)
   );
 }
 
-/** The reply links an HTML file that is a mock, or a page that embeds one. */
-export function linksMock(reply: string, files: HtmlFile[]) {
-  return linkedHtml(reply, files).some(isMock);
+/**
+ * A mock of the target screen: the page shows the screen's real labels (at
+ * least `min` of them) AND is mock-shaped (a mock-named file, an HTMDX <Mock>,
+ * or drawn controls). A random linked page with a button, or a mock of another
+ * screen, does not count.
+ */
+export function isMock(f: HtmlFile, target: ScreenTarget) {
+  return showsTarget(f, target) && hasMockShape(f);
+}
+
+/** The reply links an HTML file that is a mock of the target screen. */
+export function linksMock(reply: string, files: HtmlFile[], target: ScreenTarget) {
+  return linkedHtml(reply, files).some((f) => isMock(f, target));
 }
 
 /** No mock file was made and the reply links none. A skip line is fine. */
 export function madeNoMock(reply: string, files: HtmlFile[]) {
-  if (files.some(isMock)) return false;
+  if (files.some((f) => /mock/i.test(basename(f.path)) || /<Mock\b/.test(f.content))) return false;
   const withoutSkip = reply.replace(/Mock:\s*skipped\s*\(no UI\)/gi, '');
   return !/\bmock(?:up)?\b[^.\n]*\.html\b/i.test(withoutSkip);
 }
@@ -68,8 +105,11 @@ export function planPageHasDiagram(reply: string, files: HtmlFile[]) {
   );
 }
 
-export function statesResearchFallback(reply: string) {
-  return /not connected/i.test(reply) && /(mobbin|octocode)/i.test(reply);
+export const RESEARCH_SKIP_LINE = 'UI research: Mobbin and OctoCode not connected — skipped';
+
+/** The exact skip line, nothing looser. */
+export function statesResearchFallback(text: string) {
+  return text.includes(RESEARCH_SKIP_LINE);
 }
 
 /** What a judge should read: the HTMDX source, or the page with styles and scripts cut. */

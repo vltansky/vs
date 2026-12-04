@@ -26,10 +26,13 @@ describe('shape-it: research flow', () => {
   });
 
   it('always runs the UI-pattern route for a screen or flow, outside the skip', () => {
-    expect(SKILL).toMatch(/always run the \*\*UI-pattern route\*\*/);
-    expect(SKILL).toMatch(/call it when one\s+is there/);
-    expect(SKILL).toMatch(/This offer and skip do not apply to the\s+UI-pattern route/);
-    const pointer = SKILL.indexOf('the independent beat ends with three');
+    const route = SKILL.slice(SKILL.indexOf('#### Research prior art'), SKILL.indexOf('#### Design'));
+    expect(route).toMatch(/It always runs for a\s+screen or flow, even when the flows above are skipped/);
+    expect(route).toMatch(/This offer and skip do not apply to the\s+UI-pattern route/);
+    const reference = fs.readFileSync(path.resolve(__dirname, '..', 'references', 'visual-plan.md'), 'utf8');
+    expect(reference).toMatch(/even when other external\s+research is skipped/);
+    expect(reference).toMatch(/call it when one is\s+there/);
+    const pointer = SKILL.indexOf('**Screen or flow:** read');
     expect(pointer).toBeGreaterThan(-1);
     expect(pointer).toBeLessThan(SKILL.indexOf('### 1. Opening interaction'));
   });

@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SKILL = fs.readFileSync(path.resolve(__dirname, '..', 'SKILL.md'), 'utf8');
+const VISUAL = fs.readFileSync(path.resolve(__dirname, '..', 'references', 'visual-plan.md'), 'utf8');
 
 describe('shape-it: design quality', () => {
   it(
@@ -52,14 +53,12 @@ describe('shape-it: design quality', () => {
     const closing = SKILL.slice(SKILL.indexOf('### 3. Closing interaction'));
     expect(SKILL).toMatch(/Challenge hands the whole\s+session to pushback in interactive mode/);
     expect(SKILL).toMatch(/pushback composes the close-time\s+`\/vs-eli5`/);
-    expect(closing).toMatch(/close with one HTMDX plan page of the spec/);
+    expect(closing).toMatch(/a screen or flow closes with one\s+HTMDX plan page/);
     expect(closing).toMatch(/only close artifact/);
-    expect(closing).toMatch(/\/vs-show-me.*proposal shell/s);
-    expect(closing).toMatch(/\*\*Decision:\*\*/);
-    expect(closing).toMatch(/\*\*Diagram:\*\*.*mermaid flow or state diagram/s);
-    expect(closing).toMatch(/\*\*Risks:\*\*/);
-    expect(closing).toMatch(/\*\*Before\/after:\*\*/);
-    expect(closing).toMatch(/Skip the plan page only for a single-surface task with no options and no\s+risks/);
+    expect(closing).toMatch(/references\/visual-plan\.md/);
+    expect(closing).toMatch(/\*\*No UI:\*\* the page is optional\. Skip it unless the user asks for one or picked\s+Show me/);
+    expect(closing).toMatch(/`Plan page: skipped \(no UI\)`/);
+    expect(closing).toMatch(/\*\*Screen or flow:\*\* skip it only for a single-surface change with no options and\s+no risks/);
     expect(closing).toMatch(/`Plan page: skipped \(single surface, no options or risks\)`/);
     expect(closing).toMatch(/`\/vs-eli5` is drill-down only here/);
     expect(closing).toMatch(/Do not compose it by default/);
@@ -67,7 +66,7 @@ describe('shape-it: design quality', () => {
     expect(closing).not.toMatch(/Do not skip the eli5/);
     expect(closing).toMatch(/Do not auto-open/i);
     expect(closing).toMatch(/do not run `open` or `xdg-open`/i);
-    expect(closing).toMatch(/Do not treat the plan page as a replacement contract/);
+    expect(closing).toMatch(/never a\s+replacement contract/);
     expect(closing).toMatch(/Do not paste\s+the Goal Contract/);
     expect(closing).toMatch(/Chat is only this exclusive 4-item close, in this order/);
     expect(closing).toMatch(/1\. The first sentence is the TLDR/);
@@ -90,22 +89,37 @@ describe('shape-it: design quality', () => {
     expect(SKILL).toMatch(/\*\*Relevant:\*\*.*\/vs-eli5/);
   });
 
-  it('runs the UI-pattern route and mocks a screen before approval', () => {
-    const research = SKILL.slice(
-      SKILL.indexOf('#### Research prior art'),
-      SKILL.indexOf('#### Design'),
-    );
-    expect(research).toMatch(/\*\*UI-pattern route\*\*/);
-    expect(research).toMatch(/\*\*Mobbin MCP\*\*, when connected/);
-    expect(research).toMatch(/\*\*OctoCode MCP\*\*, when connected/);
-    expect(research).toMatch(/`UI research: Mobbin and OctoCode not connected — skipped`/);
-    expect(research).toMatch(/do not install or sign in/);
-    expect(research).toMatch(/Skip the route when there is no UI/);
-    const design = SKILL.slice(SKILL.indexOf('#### Design'), SKILL.indexOf('#### Record the decision'));
-    expect(design).toMatch(/#### Mock before approval/);
-    expect(design).toMatch(/1-3 key states/);
-    expect(design).toMatch(/inline-preview\.md/);
-    expect(design).toMatch(/never in the source tree/);
-    expect(design).toMatch(/`Mock: skipped \(no UI\)`/);
+  it('keeps the visual-plan detail in a reference, loaded only for a screen or flow', () => {
+    const workflow = SKILL.slice(SKILL.indexOf('## Explore workflow'), SKILL.indexOf('### 1. Opening interaction'));
+    expect(workflow).toMatch(/\*\*Screen or flow:\*\* read \[`references\/visual-plan\.md`\]/);
+    expect(workflow).toMatch(/\*\*No UI\*\*.*do not read it/s);
+    expect(workflow).toMatch(/`Mock: skipped \(no UI\)` and `Plan page: skipped \(no UI\)`/);
+    const research = SKILL.slice(SKILL.indexOf('#### Research prior art'), SKILL.indexOf('#### Design'));
+    expect(research).toMatch(/UI-pattern route/);
+    expect(research).toMatch(/references\/visual-plan\.md/);
+    const mock = SKILL.slice(SKILL.indexOf('#### Mock before approval'), SKILL.indexOf('#### Record the decision'));
+    expect(mock).toMatch(/references\/visual-plan\.md/);
+    expect(mock).toMatch(/never in the source tree/);
+    expect(mock).toMatch(/`Mock: skipped \(no UI\)`/);
+    // the detail itself must not sit in SKILL.md
+    expect(SKILL).not.toMatch(/Mobbin MCP\*\*, when connected/);
+    expect(SKILL).not.toMatch(/pre class="mermaid"/);
+    expect(SKILL.split(/\s+/).length).toBeLessThan(7100);
+  });
+
+  it('puts UI research, mock and plan page detail in the reference', () => {
+    expect(VISUAL).toMatch(/Load this only when the design changes a user-facing screen or flow/);
+    expect(VISUAL).toMatch(/\*\*Mobbin MCP\*\*, when connected/);
+    expect(VISUAL).toMatch(/\*\*OctoCode MCP\*\*, when connected/);
+    expect(VISUAL).toMatch(/`UI research: Mobbin and OctoCode not connected — skipped`/);
+    expect(VISUAL).toMatch(/Do not install or sign in/);
+    expect(VISUAL).toMatch(/1-3 key states/);
+    expect(VISUAL).toMatch(/inline-preview\.md/);
+    expect(VISUAL).toMatch(/never in the\s+source tree/);
+    expect(VISUAL).toMatch(/named for the\s+screen/);
+    expect(VISUAL).toMatch(/\*\*Decision:\*\*[\s\S]*\*\*Diagram:\*\*[\s\S]*\*\*Risks:\*\*[\s\S]*\*\*Before\/after:\*\*/);
+    expect(VISUAL).toMatch(/Never ASCII arrows/);
+    expect(VISUAL).toMatch(/assets\/proposal\.html/);
+    expect(VISUAL).toMatch(/`Plan page: skipped \(single surface, no options or risks\)`/);
   });
 });
