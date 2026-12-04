@@ -1,0 +1,10 @@
+{
+  "name": "logstat",
+  "version": "0.3.1",
+  "private": true,
+  "description": "Small CLI for summarising, tailing and searching service logs.",
+  "bin": { "logstat": "bin/logstat.js" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
