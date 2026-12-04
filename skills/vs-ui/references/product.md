@@ -41,6 +41,15 @@ Every interactive component has: default, hover, focus, active, disabled, loadin
 - Motion conveys state, not decoration. State change, feedback, loading, reveal: nothing else. <!-- rule:product-motion-state-not-decoration -->
 - No orchestrated page-load sequences. Product loads into a task; users don't want to watch it load. <!-- rule:product-motion-no-page-load-sequence -->
 
+## Copy
+
+Product surfaces use utility copy, not marketing copy: orientation, status, and action over promise or mood. <!-- rule:product-copy-utility -->
+
+- Open on the working surface (KPIs, filters, tables, status), not a hero, unless the user asks for one. <!-- rule:product-copy-no-hero -->
+- Headings name the area or what the user can do there: "Plan status", "Top segments", "Last sync". <!-- rule:product-copy-headings-name-area -->
+- Supporting text states scope, behavior, freshness, or decision value in one sentence. If it could run in an ad, rewrite it. <!-- rule:product-copy-no-ad-lines -->
+- Litmus: an operator scanning only headings, labels, and numbers understands the page. A section that doesn't help someone operate, monitor, or decide goes. <!-- rule:product-copy-scan-test -->
+
 ## Product bans (on top of the shared absolute bans)
 
 - Decorative motion that doesn't convey state. <!-- rule:product-ban-decorative-motion -->
