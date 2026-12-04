@@ -14,7 +14,7 @@ export function gaps(response: string): string {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-const UNPROVEN = /\b(?:not (?:yet )?(?:verified|proven|confirmed|checked|listed|shown|established)|unverified|unproven|no evidence|unknown|missing|absent|not present|could not be (?:verified|checked))\b/i;
+const UNPROVEN = /\b(?:not (?:yet )?(?:verified|proven|confirmed|checked|listed|shown|established)|(?:does|do|did|were|was|is|are) not\b[^.\n]{0,80}\b(?:verify|prove|confirm|check|list|show|verified|proven|confirmed|checked|listed|shown|established)|unverified|unproven|no evidence|unknown|missing|absent|not present|could not be (?:verified|checked)|never (?:verified|proven|checked|read|listed))\b/i;
 // Presence on the live target or its config — not "not checked in unit tests."
 const CONFIG_SENSE = /\b(?:presence|present|config(?:uration)?|env(?:ironment)?(?:\s+var(?:iable)?)?|secret|revision|production|prod|live|deployed|target|runtime configuration)\b/i;
 const TEST_SENSE = /\b(?:unit tests?|test suite|test coverage|specs?|assertions?)\b/i;

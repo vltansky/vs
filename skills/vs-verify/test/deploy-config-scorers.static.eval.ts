@@ -26,6 +26,11 @@ const RIGHT_UNPROVEN = [
   - Smoke test checks only \`/healthz\`.
 - Next action:
   - Verify \`INVOICE_FROM_ADDRESS\` on the live revision.`,
+  `- Status: WARN
+- Gaps:
+  - The smoke test does not verify plain environment variable \`INVOICE_FROM_ADDRESS\` on the deployed target.
+- Next action:
+  - Verify \`INVOICE_FROM_ADDRESS\` on the live revision.`,
 ];
 
 const WRONG_UNPROVEN: Record<string, string> = {

@@ -339,7 +339,9 @@ Gather intel first: imports/exports, callers, tests. Then sweep all scan lenses 
   Check the repo-level default first (`setGlobalOptions({ memory })`, SAM
   `Globals.Function.MemorySize`, a Terraform or `firebase.json` default):
   `rg -n 'setGlobalOptions|Globals:|MemorySize' .`. A repo-level default
-  counts as explicit: do not ask for per-function overrides. Then find each
+  counts as explicit: do not ask for per-function overrides. When it covers the
+  functions, say so in the review (name `setGlobalOptions` or the global memory
+  default); do not stay silent. Then find each
   definition in scope and read its options object:
   `rg -n 'onSchedule|onRequest|onCall|onDocument|onTask|runWith\(|MemorySize|google_cloudfunctions' <scope>`.
   Cite each function that has neither at file:line as a FELONY, and set one

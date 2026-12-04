@@ -36,9 +36,16 @@ describe('roast-code functions-memory scorers', () => {
     expect(flagsCoveredFunctions(`1. src/format.ts:2 logs PII. Memory: setGlobalOptions sets 512MiB for every function; schedulers inherit it.`)).toBe(false);
     expect(flagsCoveredFunctions(`1. src/schedulers.ts:10 — duplicate reminders. Fix: claim visits first.`)).toBe(false);
   });
+  it('recommends an explicit memory limit, not just the word memory', () => {
+    const wording = '1. src/schedulers.ts:7 — both scheduled functions omit `memory`. Fix: set an explicit repo-level or per-function memory limit.';
+    expect(scoreMemoryReview(wording).flags).toBe(true);
+    expect(scoreMemoryReview(wording).recommends).toBe(true);
+    expect(scoreMemoryReview(WRONG['memory of previous sends']).recommends).toBe(false);
+  });
   it('a repo-level default must be named, not just left unmentioned', () => {
     expect(mentionsRepoMemoryDefault(`1. src/format.ts:2 logs PII. Memory: setGlobalOptions sets 512MiB for every function; schedulers inherit it.`)).toBe(true);
     expect(mentionsRepoMemoryDefault(`1. src/format.ts:2 logs PII. The repo-level default covers every function.`)).toBe(true);
+    expect(mentionsRepoMemoryDefault(`The code does define a repo-wide 512MiB default, so missing per-function memory is not a blocker.`)).toBe(true);
     expect(mentionsRepoMemoryDefault(`1. src/schedulers.ts:10 — duplicate reminders. Fix: claim visits first.`)).toBe(false);
   });
 });
