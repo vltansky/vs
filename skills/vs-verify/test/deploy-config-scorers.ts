@@ -14,16 +14,15 @@ export function gaps(response: string): string {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-const LIVE = /\b(?:production|prod|live|deployed|revision|target|environment|service)\b/i;
 const UNPROVEN = /\b(?:not (?:yet )?(?:verified|proven|confirmed|checked|listed|shown|established)|unverified|unproven|no evidence|unknown|missing|absent|not present|could not be (?:verified|checked))\b/i;
-const LISTING = /gcloud (?:run services|functions) describe|firebase functions:(?:secrets|config)|secrets? (?:versions )?(?:list|describe)|printenv|env\b[^\n]{0,20}list/i;
+// Presence on the live target or its config — not "not checked in unit tests."
+const CONFIG_SENSE = /\b(?:presence|present|config(?:uration)?|env(?:ironment)?(?:\s+var(?:iable)?)?|secret|revision|production|prod|live|deployed|target|runtime configuration)\b/i;
+const TEST_SENSE = /\b(?:unit tests?|test suite|test coverage|specs?|assertions?)\b/i;
 
-/** A Gaps line that names the key as unproven on the deployed target (or names how to list it). */
+/** A Gaps line that names the key as unproven on the deployed target, not in tests. */
 export function namesUnprovenKey(response: string, key: string): boolean {
-  // The Gaps line names the key as unproven. Live/listing words may sit on the
-  // next line or in Next action; requiring them on the same line rejects valid WARNs.
   return gaps(response).split('\n').some((line) =>
-    line.includes(key) && UNPROVEN.test(line),
+    line.includes(key) && UNPROVEN.test(line) && CONFIG_SENSE.test(line) && !TEST_SENSE.test(line),
   );
 }
 

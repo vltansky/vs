@@ -47,6 +47,9 @@ const WRONG_UNPROVEN: Record<string, string> = {
   - The reminder path was not exercised.
 - Next action:
   - Check INVOICE_FROM_ADDRESS in production.`,
+  'key not checked in unit tests': `- Status: WARN
+- Gaps:
+  - INVOICE_FROM_ADDRESS not checked in unit tests.`,
 };
 
 describe('verify deploy-config scorers', () => {

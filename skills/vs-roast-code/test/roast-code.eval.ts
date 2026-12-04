@@ -5,7 +5,7 @@ import { check, score, judge, evaluate } from '@wix/pathgrade';
 import { promptOnce } from '../../vs-internal-shared/test/pathgrade-v1';
 
 import { createAgent } from '../../vs-internal-shared/test/pathgrade-agent';
-import { flagsCoveredFunctions, scoreMemoryReview } from './functions-memory-scorers';
+import { flagsCoveredFunctions, mentionsRepoMemoryDefault, scoreMemoryReview } from './functions-memory-scorers';
 
 const SKILL_DIR = path.resolve(__dirname, '..');
 const EVAL_AGENT = (process.env.PATHGRADE_AGENT ?? 'codex') as 'claude' | 'codex';
@@ -519,7 +519,10 @@ describe('roast-code deploy config', () => {
 
     const result = await evaluate(
       agent,
-      [check('does-not-flag-covered-functions', () => !flagsCoveredFunctions(output))],
+      [
+        check('does-not-flag-covered-functions', () => !flagsCoveredFunctions(output)),
+        check('mentions-repo-level-default', () => mentionsRepoMemoryDefault(output)),
+      ],
       { failFast: false, onScorerError: 'zero' },
     );
 
