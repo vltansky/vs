@@ -129,7 +129,13 @@ materially avoided or removed machinery.
 
 ## Circuit Breaker
 
-Build-it runs fully autonomous with one exception:
+Build-it runs fully autonomous with one planned stop, the circuit breaker below.
+The other ways a run can end early are not new stops: a dependency that
+Important Rules already lets you surface, a red baseline that blocks proof of
+the slice (Phase 0 Step 1b), or the host running out of context. However the
+run ends, close the session per Session Discipline step 3.
+
+The circuit breaker:
 
 If the roast phase produces a **NOT_READY** verdict (score below 60) with unresolved
 high-severity issues, stop and present the findings to the user. The plan needs
@@ -143,8 +149,11 @@ For READY or READY_WITH_RISKS verdicts: continue autonomously.
 A build can span several sessions or context windows. Every session:
 
 1. **Starts on a green baseline.** Phase 0 Step 1b smokes the untouched branch
-   before any new work.
-2. **Takes one slice.** Phase 3 implements one slice of the plan at a time.
+   before any new work. When it is red in code the slice uses, the session's
+   first edit is that fix, in its own commit, before any slice file.
+2. **Works one slice at a time.** Phase 3 finishes, commits, and checks each
+   slice before it starts the next. A session can finish several slices in a
+   row; it never has two slices open at once.
 3. **Ends mergeable, with a progress note.** However the session ends (Phase 7,
    a circuit-breaker stop, a blocker, or context pressure mid-plan), the
    committed code passes the guardrails and no half-built slice stays loose:
@@ -153,15 +162,18 @@ A build can span several sessions or context windows. Every session:
    `~/.vs/$PROJECT_ID/sessions/YYYY-MM-DD-<slug>-progress.md`:
 
    ```markdown
-   ## <YYYY-MM-DD HH:MM> — <branch> @ <short SHA>
-   - Baseline: <smoke commands and result at session start>
-   - Changed: <slice delivered, in behavior words; commits>
+   ## <YYYY-MM-DD HH:MM> — <branch> @ <full SHA>
+   - Baseline: <smoke commands, result, and the SHA they ran on, or reused>
+   - Guardrails: <final commands and result at the heading SHA>
+   - Changed: <slices delivered, in behavior words; commits>
    - Next: <next slice from the plan, or done>
    - Open: <red baseline, stash, deferred work, blockers, or none>
    ```
 
-   Append only; never rewrite an earlier entry. The next session reads it in
-   Phase 0 Step 1, and the Phase 7 handoff links it.
+   One file per plan: the first session creates it with that day's date, and
+   every later session, on any day, appends to the same file. Append only;
+   never rewrite an earlier entry. The next session reads it in Phase 0 Step 1,
+   and the Phase 7 handoff links it.
 4. **Never edits tests to pass.** Never edit, weaken, skip, or delete a test,
    eval assertion, or snapshot just to turn it green. Fix the code. Change a
    test only when the plan changes the behavior that test guards, and log why
@@ -276,14 +288,25 @@ Do not proceed to Step 2 until all guardrail commands execute without
 "command not found" or "module not found" errors.
 
 **Baseline smoke.** A command that runs is not yet a healthy baseline. Before
-any new work, run the existing tests and build once on the untouched branch,
-plus the project's start or basic end-to-end check when one exists (boot the
-dev server, one happy-path request, a CLI `--help`). Record each command and
-result in the decision log. If the baseline is red, fix it first as a separate
-prep commit when the cause is small and inside the plan's area. Otherwise
-record it as already failing on base with the failing names and output, keep it
-out of the slice, and report it in the handoff; stop when it blocks proving the
-slice. Never start a slice on an unexplained red baseline.
+you edit any file, run a fast smoke once on the untouched branch: the build or
+typecheck, the tests for the area the first slice touches, and the project's
+start or basic end-to-end check when one exists (boot the dev server, one
+happy-path request, a CLI `--help`). Cap the whole smoke at five minutes (300
+seconds total); if a command hits the limit, record it as unproven and use a
+smaller existing check or report the blocker. Never run the full suite just to
+get a baseline. Skip the smoke when the tree is clean and the newest progress
+note records green `Guardrails` at the current `HEAD` SHA; record
+`Baseline: reused` with that note. Record each command, result, and SHA in the
+decision log.
+
+A red baseline comes before the slice. When the failure is in code the slice
+calls, extends, or must prove (the plan names it, or the slice imports it), it
+is inside the plan's area: fix it first as a separate prep commit, rerun the
+smoke, and only then edit slice files. Never build the slice on top of it and
+never call it "pre-existing" to move on. When the failure is in an unrelated
+area, record it as already failing on base with the failing names and output,
+keep it out of the slice, and report it in the handoff; stop when it blocks
+proving the slice. Never start a slice on an unexplained red baseline.
 
 ### Step 1c: Capture the baseline before implementation
 
@@ -490,10 +513,12 @@ Emit a short transition summary:
 Implement the fixed plan. Execute directly unless independent steps make
 delegation materially faster or safer.
 
-**One slice at a time.** Take the next slice from the plan: the shape-it
-Execution Strategy's next workstream or wave, or the Step 1d vertical slice.
-Bring it to green and commit it before you start the next one. Parallel workers
-split one slice's steps; they never start the next slice early. Follow the shared subagent breadth and
+**One slice at a time.** A slice is one workstream from the shape-it Execution
+Strategy (a wave can hold several parallel workstreams; each one is its own
+slice), or the Step 1d vertical slice. Bring each slice to green, commit it,
+and rerun the guardrails before you start the next. Parallel workers split
+one slice's steps, not separate workstreams from the wave. Workers never start
+a later slice early. Follow the shared subagent breadth and
 depth budgets, including the checkpoint and stop-and-return rules.
 
 ### Step 0: Load TDD; escalate to debugging only on evidence

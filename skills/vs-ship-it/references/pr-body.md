@@ -183,8 +183,7 @@ Root cause: <mechanism that made the bug happen>
 
 ## Verification
 
-- **Automated:** `<command>` passed.
-- **Prod:** <observed result after deploy, with URL or log line and time>
+- **Automated:** `<command>` passed at `<HEAD_SHA>` · [CI](<run URL for HEAD_SHA>)
 - **Coverage:** <changed tests grouped by behavior, including deleted guards>
 - **Not covered:**
   - [ ] <action the reviewer runs and expected result>
@@ -325,11 +324,18 @@ runner `include` glob, a `checks/` folder) and pass it to the gate as
   config/CI-only, and test-only PRs.
 
 - **Test or prod evidence.** Verification shows at least one real result
-  for this head: `**Automated:**` with the command and its result, or
-  `**Prod:**` with what was observed after a deploy. Reuse existing results;
-  this adds no runs. When neither exists, write
-  `**Still unverified:** tests; <blocker>`. Never claim a pass without the
-  command that produced it.
+  pinned to the full head SHA. `**Automated:**` names the command, its result,
+  and the SHA it ran on, and links the CI run for that exact head when the repo
+  has CI (`gh run list --commit <HEAD_SHA>`). Link a run that is still going
+  and refresh the line when it ends. A result from another SHA is not head
+  evidence: keep it labeled with its own SHA. Add `**Prod:**` only when this
+  head already runs in a deployed environment before merge (a preview or
+  staging deploy); repos that deploy on merge leave it out, and the
+  post-merge prod verify offer stays as it is. Reuse existing results; this
+  adds no runs. With no head evidence, write
+  `**Still unverified:** tests at <HEAD_SHA>; <blocker>`. Never claim a pass
+  without the command that produced it. When the head moves, refresh these
+  lines with the Walkthrough links.
 
 `pr-media-gate.mjs` fails a body that has changed test/eval files but no
 `## Verification` block whose `Not covered:` is `none` or the label followed by

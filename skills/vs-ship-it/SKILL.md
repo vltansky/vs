@@ -504,8 +504,9 @@ separate `vs-baby-sit` goal only when the user explicitly requested a Codex goal
       found, on its own line inside the expander.
 - [ ] A shape-it plan, when found, is in the expander: a head-pinned `[Spec]`
       link, or a `**Plan:**` block (goal, this slice, next slices).
-- [ ] Verification has test or prod evidence for this head (`Automated:` with
-      its command, or `Prod:`), or a `Still unverified: tests` blocker.
+- [ ] Verification has evidence pinned to the full head SHA (`Automated:` with
+      its command and the CI run for that head, or `Prod:` only for a
+      pre-merge deploy), or a `Still unverified: tests at <HEAD_SHA>` blocker.
 - [ ] No test was edited, weakened, skipped, or deleted just to pass.
 - [ ] Open non-draft PR state, branch, and head SHA were re-resolved
       successfully.
