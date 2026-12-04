@@ -117,10 +117,12 @@ including what fell short.
 
 ## Composed
 
-No vs workflow loads this skill today. A workflow that does may take the aim
-header: the outcome and outside check become the plan goal and acceptance, and
-the sites become slices or fix scope. The caller owns user interaction and
-verification. Do not print a separate ceremony.
+`vs-shape-it` loads this skill in composed mode during Design. Return the
+skip decision or the aim header to the caller: the outcome and outside check
+become the plan goal and acceptance, and the sites become slices or fix
+scope. The caller owns user interaction and verification. Do not print a
+separate ceremony. The ladder stays opt-in; shape-it does not load it unless
+the user asks.
 
 ## Flow Contract
 
@@ -128,7 +130,7 @@ verification. Do not print a separate ceremony.
 - **Inputs:** A task, bug report, or plan before work starts
 - **Outputs:** Gate decision, aim header (outcome, whole or symptom with sites, outside check, not doing, rung), and the check's real result
 - **Status:** `AIMED`, `SKIPPED`, `UNPROVEN`, or `NEEDS_PICK`
-- **Consumers:** Direct user invocation
+- **Consumers:** `vs-shape-it` and direct user invocation
 - **Skip conditions:** Small, clear, non-defect tasks (section 1), or the user explicitly declines
 
 ## Output style

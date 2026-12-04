@@ -347,12 +347,31 @@ prior-art finding you deliberately rejected as a decision with its rationale.
 
 #### Design
 
-Load and follow [`../vs-ponytail/SKILL.md`](../vs-ponytail/SKILL.md) in
-composed mode while generating candidates, choosing the first slice, and
-finalizing scope. Start with the first complete rung; do not present a larger
-candidate unless evidence shows the smaller one cannot deliver the approved
-outcome. Never reduce evidence, verification, safety, or an explicit
-requirement.
+Load and follow [`../vs-ambition/SKILL.md`](../vs-ambition/SKILL.md) in
+composed mode first, then [`../vs-ponytail/SKILL.md`](../vs-ponytail/SKILL.md)
+while generating candidates, choosing the first slice, and finalizing scope.
+Keep Ponytail's order: whether the work is needed at all, then what counts as
+done, then the smallest complete machinery for that aim. Start with the first
+complete rung; do not present a larger candidate unless evidence shows the
+smaller one cannot deliver the approved outcome. Never reduce evidence,
+verification, safety, or an explicit requirement.
+
+Run ambition's skip check at the start of Design. If it skips, write
+`Ambition: skipped (small, clear task)` in the plan and do not add an aim
+header, a sibling sweep, an outside check, or a ladder. Keep the plan as
+small as the request.
+
+If it does not skip, take the aim into the plan, not as a separate ceremony:
+
+- the cause, not the symptom, is what counts as done
+- every site with the same cause is in scope, including sites already filed
+  as separate issues
+- an outside check that fails before and passes after is the plan's
+  acceptance, pointed at every site from the sweep
+- a **Not doing** list names related-looking work that shares no cause
+
+Do not load ambition's ladder or audit unless the user asks for the ambitious
+version, a bolder plan, or where they aim low.
 
 Lead with the recommended approach and why. Keep the core chat design under
 about 450 words, excluding a justified orchestration appendix, and include:
@@ -745,6 +764,9 @@ Before finishing, check:
 - the first delivery is the smallest complete vertical slice, with later
   capabilities explicitly deferred
 - the first delivery advances the approved outcome beyond the confirmed baseline
+- ambition either recorded `Ambition: skipped (small, clear task)`, or the plan
+  names the cause, the sibling sites, an outside check that fails before and
+  passes after, and a Not doing list; the ladder was not loaded unless asked
 - user-dependent blockers and plan-invalidating assumptions are tested before
   broad internal foundations
 - the Goal Contract states an observable outcome, scope, success, and proof

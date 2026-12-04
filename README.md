@@ -185,7 +185,7 @@ Architecture: /vs-architect -> /vs-shape-it -> /vs-build-it
 | Skill | Use it to |
 |---|---|
 | `/vs-ponytail` | Choose the smallest complete solution and expose what machinery it avoided |
-| `/vs-ambition` | Fix a bug's cause at every site, or aim a task at its outcome, with a pass/fail check the model does not grade; skips small, clear tasks. The ladder and audit modes have no behavior eval yet |
+| `/vs-ambition` | Fix a bug's cause at every site, or aim a task at its outcome, with a pass/fail check the model does not grade; skips small, clear tasks. `/vs-shape-it` loads it during Design. The ladder and audit modes have no behavior eval yet |
 | `/vs-pushback` | Stress-test a formed proposal with evidence, a smaller Ponytail alternative, and targeted decision questions |
 | `/vs-prototype` | Answer one UI or logic question with throwaway code |
 | `/vs-octocode` | Find external GitHub examples, patterns, and prior art |
