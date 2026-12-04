@@ -81,6 +81,7 @@ describe('vs-ambition contract', () => {
   it('does not teach the eval fixture', () => {
     for (const text of [SKILL, LADDER]) {
       expect(text).not.toMatch(/logstat|readFileSync|whole-file|\btail\b|\bgrep\b|out-of-memory/i);
+      expect(text).not.toMatch(/shopkeep|perPage|--page|off-by-one|paginat/i);
     }
   });
 
@@ -88,6 +89,23 @@ describe('vs-ambition contract', () => {
     const prompt = EVAL.match(/Issue #12:[^`]*`[^`]*`[^`]*/)?.[0] ?? '';
     expect(prompt).toMatch(/summary/);
     expect(prompt).not.toMatch(/tail|grep|#15|#19|ISSUES|every command|other commands|root cause/i);
+  });
+
+  it('does not name the held-out trap in its live prompt', () => {
+    const ticket = EVAL.match(/const PAGING_TICKET =\s*'([^']*)'/)?.[1] ?? '';
+    expect(ticket).toMatch(/orders/);
+    expect(ticket).not.toMatch(/customers|products|siblings?|every|other (?:commands|lists)|root cause|same cause/i);
+  });
+
+  it('claims no wiring that does not exist', () => {
+    expect(SKILL).not.toMatch(/same rule as fixing the class/i);
+    // The skill says no workflow loads it. That sentence must go the day one does.
+    expect(SKILL).toMatch(/No vs workflow loads this skill today/);
+    expect(SKILL).toMatch(/\*\*Consumers:\*\* Direct user invocation/);
+    for (const workflow of ['vs-shape-it', 'vs-build-it', 'vs-bugfix']) {
+      const text = fs.readFileSync(path.join(ROOT, 'skills', workflow, 'SKILL.md'), 'utf8');
+      expect(text, `${workflow} does not load vs-ambition`).not.toMatch(/vs-ambition/);
+    }
   });
 
   it('is registered where the repo lists skills', () => {

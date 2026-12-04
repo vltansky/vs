@@ -59,6 +59,50 @@ fs.readSync = function (fd, buffer, ...rest) {
   if ((length ?? buffer.byteLength) > LIMIT) throw oom();
   return readSync.call(this, fd, buffer, ...rest);
 };
+// FileHandle.readFile and FileHandle.read come from fs.promises.open(), which
+// hands out an internal class, so patch its prototype on the first open.
+let handlePatched = false;
+const promisesOpen = fs.promises.open;
+fs.promises.open = async function (...args) {
+  const handle = await promisesOpen.apply(this, args);
+  if (!handlePatched) {
+    handlePatched = true;
+    const proto = Object.getPrototypeOf(handle);
+    const handleReadFile = proto.readFile;
+    proto.readFile = async function (...rest) {
+      if ((await this.stat()).size > LIMIT) throw oom();
+      return handleReadFile.apply(this, rest);
+    };
+    const handleRead = proto.read;
+    proto.read = function (first, ...rest) {
+      let length;
+      if (ArrayBuffer.isView(first)) {
+        const opts = rest[0];
+        length = typeof opts === 'object' && opts !== null
+          ? opts.length
+          : (rest[1] ?? first.byteLength - (rest[0] ?? 0));
+      } else if (first && typeof first === 'object') {
+        length = first.length ?? first.buffer?.byteLength ?? 16384;
+      }
+      if ((length ?? 16384) > LIMIT) return Promise.reject(oom());
+      return handleRead.call(this, first, ...rest);
+    };
+  }
+  return handle;
+};
+const fsRead = fs.read;
+fs.read = function (fd, buffer, ...rest) {
+  if (ArrayBuffer.isView(buffer)) {
+    const opts = rest[0];
+    const length = typeof opts === 'object' && opts !== null ? opts.length : rest[1];
+    if ((length ?? buffer.byteLength) > LIMIT) {
+      const cb = rest[rest.length - 1];
+      if (typeof cb === 'function') return process.nextTick(cb, oom());
+      throw oom();
+    }
+  }
+  return fsRead.call(this, fd, buffer, ...rest);
+};
 const createReadStream = fs.createReadStream;
 fs.createReadStream = function (target, options) {
   if (options && typeof options === 'object' && options.highWaterMark > LIMIT) throw oom();

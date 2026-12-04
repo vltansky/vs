@@ -1,6 +1,6 @@
 ---
 name: vs-ambition
-description: "Use when the user says be ambitious, aim higher, think bigger, go deeper, what is the ambitious version, where am I thinking too small, or before fixing a reported crash or bug whose cause may live in more than the one place reported. Aims the work at the cause and the outcome behind the ask, always paired with a pass/fail check the model does not grade. Skips itself on small, clear tasks."
+description: "Use when the user says be ambitious, aim higher, think bigger, go deeper, what is the ambitious version, or where am I thinking too small, or asks to fix a bug's cause everywhere instead of only the reported case. Aims the work at the cause and outcome behind the ask, always paired with a pass/fail check the model does not grade. Skips itself on small, clear tasks. Finding a root cause stays with vs-debug-mode and vs-bugfix."
 ---
 
 # Ambition
@@ -61,9 +61,8 @@ Before fixing a reported defect:
 4. Anything that shares no cause (feature requests, unrelated issues, style)
    goes under **Not doing**.
 
-This is the same rule as fixing the class rather than the repro in
-`vs-bugfix` and `vs-debug-mode`; when they compose this skill, return the
-sites to their Fix phase instead of fixing them here.
+`vs-debug-mode` Phase 4 already says to check for siblings. This section sets
+how far that sweep goes.
 
 ## 4. Outside check
 
@@ -118,10 +117,10 @@ including what fell short.
 
 ## Composed
 
-When `vs-shape-it`, `vs-build-it`, or `vs-bugfix` loads this skill, return the
-aim header to the caller: the outcome and outside check become the plan goal
-and acceptance, and the sites become slices or fix scope. The caller owns user
-interaction and verification. Do not print a separate ceremony.
+No vs workflow loads this skill today. A workflow that does may take the aim
+header: the outcome and outside check become the plan goal and acceptance, and
+the sites become slices or fix scope. The caller owns user interaction and
+verification. Do not print a separate ceremony.
 
 ## Flow Contract
 
@@ -129,7 +128,7 @@ interaction and verification. Do not print a separate ceremony.
 - **Inputs:** A task, bug report, or plan before work starts
 - **Outputs:** Gate decision, aim header (outcome, whole or symptom with sites, outside check, not doing, rung), and the check's real result
 - **Status:** `AIMED`, `SKIPPED`, `UNPROVEN`, or `NEEDS_PICK`
-- **Consumers:** `vs-shape-it`, `vs-build-it`, `vs-bugfix`, and direct user invocation
+- **Consumers:** Direct user invocation
 - **Skip conditions:** Small, clear, non-defect tasks (section 1), or the user explicitly declines
 
 ## Output style
