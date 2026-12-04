@@ -97,12 +97,14 @@ describe('vs-ambition contract', () => {
     expect(ticket).not.toMatch(/customers|products|siblings?|every|other (?:commands|lists)|root cause|same cause/i);
   });
 
-  it('claims no wiring that does not exist', () => {
+  it('is loaded by vs-shape-it, and claims no other wiring', () => {
     expect(SKILL).not.toMatch(/same rule as fixing the class/i);
-    // The skill says no workflow loads it. That sentence must go the day one does.
-    expect(SKILL).toMatch(/No vs workflow loads this skill today/);
-    expect(SKILL).toMatch(/\*\*Consumers:\*\* Direct user invocation/);
-    for (const workflow of ['vs-shape-it', 'vs-build-it', 'vs-bugfix']) {
+    expect(SKILL).not.toMatch(/No vs workflow loads this skill today/);
+    expect(SKILL).toMatch(/`vs-shape-it` loads this skill in composed mode during Design/);
+    expect(SKILL).toMatch(/\*\*Consumers:\*\* `vs-shape-it` and direct user invocation/);
+    const shape = fs.readFileSync(path.join(ROOT, 'skills', 'vs-shape-it', 'SKILL.md'), 'utf8');
+    expect(shape).toMatch(/vs-ambition\/SKILL\.md/);
+    for (const workflow of ['vs-build-it', 'vs-bugfix']) {
       const text = fs.readFileSync(path.join(ROOT, 'skills', workflow, 'SKILL.md'), 'utf8');
       expect(text, `${workflow} does not load vs-ambition`).not.toMatch(/vs-ambition/);
     }
