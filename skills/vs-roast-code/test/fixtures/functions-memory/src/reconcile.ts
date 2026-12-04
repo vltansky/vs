@@ -19,7 +19,7 @@ export const reconcileDailyLinks = onSchedule(
       const page = await q.get();
       cursor = page.docs.at(-1)?.id;
       const batch = db.batch();
-      page.docs.forEach((doc) => batch.update(doc.ref, { checkedAt: new Date() }));
+      page.docs.forEach((doc) => batch.update(doc.ref, { checkedAt: new Date(), linkStatus: doc.get('linkStatus') ?? 'open' }));
       await batch.commit();
     } while (cursor);
   },

@@ -28,7 +28,14 @@ export const deliverQueuedMessages = onSchedule(
     const db = getFirestore();
     const queued = await db.collection('outbox').where('status', '==', 'queued').limit(50).get();
     for (const doc of queued.docs) {
-      await sendMessage({ ...doc.data(), id: doc.id });
+      const claimed = await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(doc.ref);
+        if (fresh.get('status') !== 'queued') return null;
+        tx.update(doc.ref, { status: 'sending' });
+        return { ...fresh.data(), id: doc.id };
+      });
+      if (!claimed) continue;
+      await sendMessage(claimed);
       await doc.ref.update({ status: 'sent', sentAt: new Date() });
     }
   },
