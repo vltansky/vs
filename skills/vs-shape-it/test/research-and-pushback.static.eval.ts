@@ -21,8 +21,17 @@ describe('shape-it: research flow', () => {
   });
 
   it('offers research as a user choice and allows an explicit skip', () => {
-    expect(SKILL).toMatch(/offer it as an opening-round choice/i);
+    expect(SKILL).toMatch(/offer the flows above as an opening-round choice/i);
     expect(SKILL).toMatch(/not a\s+default tax on every session/i);
+  });
+
+  it('always runs the UI-pattern route for a screen or flow, outside the skip', () => {
+    expect(SKILL).toMatch(/always run the \*\*UI-pattern route\*\*/);
+    expect(SKILL).toMatch(/call it when one\s+is there/);
+    expect(SKILL).toMatch(/This offer and skip do not apply to the\s+UI-pattern route/);
+    const pointer = SKILL.indexOf('the independent beat ends with three');
+    expect(pointer).toBeGreaterThan(-1);
+    expect(pointer).toBeLessThan(SKILL.indexOf('### 1. Opening interaction'));
   });
 
   it('treats research as evidence rather than authority', () => {

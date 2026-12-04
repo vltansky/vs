@@ -47,7 +47,7 @@ describe('shape-it: interaction cadence', () => {
     expect(routing).toMatch(/grill me.*question me.*Guided Explore/is);
     expect(interview).toMatch(/up to 3 independent consequential strategic questions per round/i);
     expect(interview).toMatch(/next round.*answers/i);
-    expect(interview).toMatch(/Accept `done`, `skip`, `back`, `\?`, and `eli5`/i);
+    expect(interview).toMatch(/Accept `done`, `skip`, `back`, `\?`, `research`, `show`, and `eli5`/i);
     expect(interview).toMatch(/agent supplies facts, code reading, and recommendations/i);
   });
 
@@ -66,7 +66,7 @@ describe('shape-it: interaction cadence', () => {
     expect(interview).toMatch(/Output:.*Goal Contract.*Execution Strategy/is);
     expect(interview).toMatch(/resolved.*open decisions/i);
     expect(interview).toMatch(/Do not show.*time.*question count/is);
-    expect(interview).toMatch(/Accept `done`, `skip`, `back`, `\?`, and `eli5`/i);
+    expect(interview).toMatch(/Accept `done`, `skip`, `back`, `\?`, `research`, `show`, and `eli5`/i);
   });
 
   it('confirms the mental model before autonomy and ends with handoff readiness', () => {
@@ -109,25 +109,31 @@ describe('shape-it: interaction cadence', () => {
     expect(opening).toMatch(/not a call to `\/vs-tldr`/);
   });
 
-  it('ends every question with a stable Drill /vs-eli5 option', () => {
+  it('ends every question with Research this and Show me, never Drill', () => {
     const opening = SKILL.slice(
       SKILL.indexOf('### 1. Opening interaction'),
       SKILL.indexOf('### 2. Independent shaping'),
     );
-    expect(opening).toMatch(/D\. Drill — `\/vs-eli5` this\s+tradeoff/);
-    expect(opening).toMatch(/last option, same label/);
-    expect(opening).toMatch(/Always include Drill \(`eli5`\) as the last option/i);
-    expect(opening).toMatch(/`1D` or `eli5` drills that question/);
-    expect(opening).toMatch(/eli5` drills this question's tradeoff with `\/vs-eli5`/);
+    expect(opening).toMatch(/D\. Research this — how\s+other products and repos solve it/);
+    expect(opening).toMatch(/E\. Show me — a quick mock or\s+diagram of these options/);
+    expect(opening).toMatch(/last two\s+options, same labels/);
+    expect(opening).toMatch(/Always end with the same two options, Research this\s+and Show me/i);
+    expect(opening).toMatch(/`1D` or `research` researches that question; `1E` or\s+`show` shows it/);
+    expect(opening).not.toMatch(/\bDrill\b/);
+    expect(opening).not.toMatch(/D\. Drill/);
   });
 
-  it('does not auto-open eli5 on a question unless they pick Drill', () => {
+  it('keeps eli5 as drill-down only and makes research answers blocking', () => {
     const opening = SKILL.slice(
       SKILL.indexOf('### 1. Opening interaction'),
       SKILL.indexOf('### 2. Independent shaping'),
     );
-    expect(opening).toMatch(/Do not open it unless they\s+pick Drill/i);
-    expect(opening).toMatch(/Compose `\/vs-eli5` on that question's tradeoff only if they pick it/i);
+    expect(opening).toMatch(/`\/vs-eli5` is drill-down only/);
+    expect(opening).toMatch(/never by default/);
+    expect(opening).toMatch(/`check how others do it`/);
+    expect(opening).toMatch(/is blocking/);
+    expect(opening).toMatch(/resolve it before the close/i);
+    expect(opening).toMatch(/Do not fill it with a default/);
   });
 
   it('stops Guided Explore after one expensive call, not every expensive choice', () => {
@@ -137,7 +143,7 @@ describe('shape-it: interaction cadence', () => {
     );
     expect(interview).toMatch(/outcome, boundary, and one expensive-to-reverse\s+call/i);
     expect(interview).toMatch(/stated reversible default in the spec/i);
-    expect(interview).toMatch(/Keep Why \+\s+Drill as the last option/i);
+    expect(interview).toMatch(/Keep Why \+\s+Research this \+ Show me as the last options/i);
     expect(interview).not.toMatch(/expensive-to-reverse choices are clear/i);
     expect(interview).not.toMatch(/Stop interviewing once outcome, boundary, success proof/i);
     expect(interview).toMatch(/Do not keep grilling until all expensive choices are clear/i);

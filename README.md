@@ -60,13 +60,13 @@ flowchart TD
     R -- Vague idea --> E[Explore<br/>Up to 3 independent questions in one batch]
     R -- "Interview me" --> G[Guided Explore<br/>Up to 3 adaptive questions per round]
     R -- Formed plan --> C["Challenge<br/>/vs-pushback"]
-    E --> S["Research and design<br/>/vs-octocode? · /vs-architect? · /vs-eval?"]
+    E --> S["Research and design<br/>/vs-octocode? · Mobbin? · /vs-architect? · /vs-eval?<br/>UI mock for a screen or flow"]
     G --> S
     S --> X["Stress-test<br/>/vs-pushback"]
     X --> D{Strategic decisions resolved?}
     C --> D
     D -- Yes --> M{Explore mode?}
-    M -- Yes --> K["Explain spec<br/>/vs-eli5"] --> O[Approval-ready design]
+    M -- Yes --> K["Plan page<br/>/vs-show-me: decision, diagram, risks, mock"] --> O[Approval-ready design]
     M -- No --> O
     K -. "approve" .-> B["/vs-build-it<br/>same run"]
     D -- No --> L[Living spec<br/>Open decisions and next decision]
