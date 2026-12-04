@@ -1,0 +1,6 @@
+interface:
+  display_name: "vs-ambition"
+  short_description: "Aim at the cause and outcome, with an outside check"
+
+policy:
+  allow_implicit_invocation: true
