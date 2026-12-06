@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Install the vs plugin into Claude Code, Codex, and/or Cursor on Windows.
+# Install the vs plugin into Claude Code, Codex, Cursor, and/or Antigravity (agy) on Windows.
 #
 # Local:  ./install.ps1
 # Remote: irm https://raw.githubusercontent.com/vltansky/vs/master/install.ps1 | iex
@@ -178,6 +178,29 @@ function Install-Cursor {
   Write-Fail 'cursor: clone failed'
 }
 
+# Antigravity (agy) converts .claude-plugin/plugin.json on install and replaces
+# existing copies in place. Install from this checkout when running locally,
+# else directly from GitHub.
+function Install-Agy {
+  if (-not (Get-Command agy -ErrorAction SilentlyContinue)) {
+    Write-Skip 'agy not found - skipping'
+    return
+  }
+  $src = $PSScriptRoot
+  $target = if ($src -and (Test-Path -LiteralPath (Join-Path $src '.claude-plugin/plugin.json'))) {
+    $src
+  } else {
+    "https://github.com/$Repo"
+  }
+  $log = [System.Collections.Generic.List[string]]::new()
+  if (Invoke-Cli -Cli 'agy' -CliArgs @('plugin', 'install', $target) -Log $log) {
+    Write-Ok 'agy: installed or updated vs'
+  } else {
+    Write-Fail 'agy: install failed'
+    $log | ForEach-Object { Write-Host "      $_" }
+  }
+}
+
 if ($args.Count -gt 0 -and $args[0] -eq '--codex-flat') {
   Install-CodexFlat
   return
@@ -201,4 +224,5 @@ Install-For -Cli 'codex' `
   -PluginCommands @(,@('plugin', 'add', $Plugin))
 Install-CodexHook
 Install-Cursor
+Install-Agy
 Write-Host 'Done. Restart your agent session (Cursor: Developer: Reload Window) to load vs.'

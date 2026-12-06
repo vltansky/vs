@@ -253,9 +253,11 @@ they are not present.
 symlinked to the clone, so edits are live in every agent. Use it for hosts that
 only read filesystem skills, such as T3 Code. It links into `~/.claude/skills`
 and disables the Claude plugin, links into `~/.agents/skills` and removes the
-Codex plugin, and points Codex's `vs-artifact` MCP and Ponytail hook at the
-clone. Cursor already reads `~/.claude/skills`. `./install-flat.sh --undo`
-restores the plugins.
+Codex plugin (pointing Codex's `vs-artifact` MCP and Ponytail hook at the
+clone), and links into `~/.gemini/config/skills` for Antigravity (`agy`) and
+T3 Code's Antigravity provider (disabling the `agy` plugin if installed). Cursor
+already reads `~/.claude/skills`. `./install-flat.sh --undo` restores the
+plugins.
 
 ### Native marketplace installation
 
@@ -329,6 +331,18 @@ Otherwise, clone the plugin locally and reload Cursor:
 ```bash
 git clone https://github.com/vltansky/vs ~/.cursor/plugins/local/vs
 ```
+
+### Antigravity (`agy`)
+
+Antigravity converts `.claude-plugin/plugin.json` directly on install (skills,
+MCP servers, and `SessionStart` hook):
+
+```bash
+agy plugin install https://github.com/vltansky/vs
+```
+
+For T3 Code's Antigravity provider (which reads `~/.gemini/config/skills/`
+rather than `~/.gemini/config/plugins/`), use `./install-flat.sh` above.
 
 You can also copy any self-contained directory under `skills/` into your agent's
 skills folder. Use the flat installer above when you want MCP App presentation.
