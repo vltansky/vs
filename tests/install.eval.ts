@@ -226,28 +226,75 @@ exit 0
     expect(readFileSync(callsFile, 'utf8').trim()).toBe(`codex mcp add vs-artifact -- node ${join(codexHome, 'mcp', 'vs-artifact', 'server.mjs')}`);
   });
 
-  it('links flat skills for Claude Code and Codex, and undoes it', () => {
+  it('installs the Antigravity (agy) plugin from a local clone and from GitHub when piped', () => {
+    const home = mkdtempSync(join(tmpdir(), 'vs-install-agy-'));
+    const bin = join(home, 'bin');
+    const callsFile = join(home, 'calls.log');
+    mkdirSync(bin);
+
+    const cliStub = `#!/bin/sh\nprintf '%s %s\\n' "$(basename "$0")" "$*" >> "$CALLS_FILE"\n`;
+    writeFileSync(join(bin, 'agy'), cliStub, { mode: 0o755 });
+
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      CALLS_FILE: callsFile,
+      HOME: home,
+      PATH: `${bin}:/usr/bin:/bin`,
+    };
+
+    execFileSync('/bin/bash', ['install.sh'], { cwd: process.cwd(), env });
+    expect(readFileSync(callsFile, 'utf8').trim().split('\n')).toEqual([
+      `agy plugin install ${process.cwd()}`,
+    ]);
+
+    writeFileSync(callsFile, '');
+    execFileSync('/bin/bash', [], {
+      cwd: home,
+      env,
+      input: readFileSync('install.sh', 'utf8'),
+    });
+    expect(readFileSync(callsFile, 'utf8').trim().split('\n')).toEqual([
+      'agy plugin install https://github.com/vltansky/vs',
+    ]);
+  });
+
+  it('links flat skills for Claude Code, Codex, and Antigravity, and undoes it', () => {
     const home = mkdtempSync(join(tmpdir(), 'vs-install-flat-'));
     const bin = join(home, 'bin');
     const callsFile = join(home, 'calls.log');
     mkdirSync(bin);
     const cliStub = `#!/bin/sh\nprintf '%s %s\\n' "$(basename "$0")" "$*" >> "$CALLS_FILE"\n`;
-    for (const cli of ['claude', 'codex']) writeFileSync(join(bin, cli), cliStub, { mode: 0o755 });
+    for (const cli of ['claude', 'codex', 'agy']) writeFileSync(join(bin, cli), cliStub, { mode: 0o755 });
     symlinkSync(process.execPath, join(bin, 'node'));
-    const env: NodeJS.ProcessEnv = { ...process.env, CALLS_FILE: callsFile, HOME: home, PATH: `${bin}:/usr/bin:/bin`, PWD: process.cwd() };
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      CALLS_FILE: callsFile,
+      // Simulate T3 Code's private GEMINI_HOME; install-flat.sh must still target $HOME/.gemini/config/skills.
+      GEMINI_HOME: join(home, 'private-gemini-home'),
+      HOME: home,
+      PATH: `${bin}:/usr/bin:/bin`,
+      PWD: process.cwd(),
+    };
     delete env.CLAUDE_CONFIG_DIR;
     delete env.CODEX_HOME;
 
     execFileSync('/bin/bash', ['install-flat.sh'], { cwd: process.cwd(), env, stdio: 'pipe' });
 
-    for (const dest of [join(home, '.claude', 'skills'), join(home, '.agents', 'skills')]) {
+    const destinations = [
+      join(home, '.claude', 'skills'),
+      join(home, '.agents', 'skills'),
+      join(home, '.gemini', 'config', 'skills'),
+    ];
+    for (const dest of destinations) {
       expect(readlinkSync(join(dest, 'vs-show-me'))).toBe(join(process.cwd(), 'skills', 'vs-show-me'));
       expect(existsSync(join(dest, 'vs-internal-shared', 'SKILL.md'))).toBe(true);
     }
+    expect(existsSync(join(home, 'private-gemini-home', 'config', 'skills'))).toBe(false);
     expect(readFileSync(callsFile, 'utf8').trim().split('\n')).toEqual([
       'claude plugin disable vs@vs',
       'codex plugin remove vs@vs',
       `codex mcp add vs-artifact -- node ${join(process.cwd(), 'mcp', 'dist', 'server.mjs')}`,
+      'agy plugin disable vs',
     ]);
     expect(readFileSync(join(home, '.codex', 'hooks.json'), 'utf8')).toContain(
       join(process.cwd(), 'hooks', 'ponytail.mjs'),
@@ -256,14 +303,28 @@ exit 0
     writeFileSync(callsFile, '');
     execFileSync('/bin/bash', ['install-flat.sh', '--undo'], { cwd: process.cwd(), env, stdio: 'pipe' });
 
-    for (const dest of [join(home, '.claude', 'skills'), join(home, '.agents', 'skills')]) {
+    for (const dest of destinations) {
       expect(existsSync(join(dest, 'vs-show-me'))).toBe(false);
     }
     expect(readFileSync(callsFile, 'utf8').trim().split('\n')).toEqual([
       'claude plugin enable vs@vs',
       'codex mcp remove vs-artifact',
       'codex plugin add vs@vs',
+      'agy plugin enable vs',
     ]);
+
+    // Undo still succeeds when agy has no vs plugin installed (disable/enable exits non-zero).
+    writeFileSync(
+      join(bin, 'agy'),
+      `#!/bin/sh\nprintf '%s %s\\n' "$(basename "$0")" "$*" >> "$CALLS_FILE"\nexit 1\n`,
+      { mode: 0o755 },
+    );
+    execFileSync('/bin/bash', ['install-flat.sh'], { cwd: process.cwd(), env, stdio: 'pipe' });
+    expect(readlinkSync(join(home, '.gemini', 'config', 'skills', 'vs-show-me'))).toBe(
+      join(process.cwd(), 'skills', 'vs-show-me'),
+    );
+    execFileSync('/bin/bash', ['install-flat.sh', '--undo'], { cwd: process.cwd(), env, stdio: 'pipe' });
+    expect(existsSync(join(home, '.gemini', 'config', 'skills', 'vs-show-me'))).toBe(false);
   });
 
   it.skipIf(!pwsh)('drives the same CLI sequence from the PowerShell installer', () => {
@@ -273,7 +334,7 @@ exit 0
     mkdirSync(bin);
 
     const windows = process.platform === 'win32';
-    for (const cli of ['claude', 'codex']) {
+    for (const cli of ['claude', 'codex', 'agy']) {
       const stub = windows
         ? `@echo off\r\n>>"%CALLS_FILE%" echo ${cli} %*\r\n`
         : `#!/bin/sh\nprintf '%s %s\\n' "$(basename "$0")" "$*" >> "$CALLS_FILE"\n`;
@@ -302,8 +363,9 @@ exit 0
       env,
     });
 
-    expect(readFileSync(callsFile, 'utf8').trim().split(/\r?\n/)).toEqual(
-      EXPECTED_UPDATE_CALLS,
-    );
+    expect(readFileSync(callsFile, 'utf8').trim().split(/\r?\n/)).toEqual([
+      ...EXPECTED_UPDATE_CALLS,
+      `agy plugin install ${process.cwd()}`,
+    ]);
   });
 });

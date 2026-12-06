@@ -3,11 +3,14 @@
 # are live in every host. Workaround for hosts that only see filesystem skills,
 # e.g. T3 Code (pingdotgg/t3code#5622, #11575).
 #
-#   Claude Code  ~/.claude/skills/vs-*   vs@vs disabled; Ponytail hook and
-#                                        octocode MCP are not carried over
-#   Codex        ~/.agents/skills/vs-*   vs@vs removed; vs-artifact MCP and
-#                                        Ponytail hook point at this clone
+#   Claude Code  ~/.claude/skills/vs-*         vs@vs disabled; Ponytail hook and
+#                                              octocode MCP are not carried over
+#   Codex        ~/.agents/skills/vs-*         vs@vs removed; vs-artifact MCP and
+#                                              Ponytail hook point at this clone
 #   Cursor       nothing to link: it also loads ~/.claude/skills
+#   Antigravity  ~/.gemini/config/skills/vs-*  vs plugin disabled if installed;
+#                                              T3 Code symlinks this dir into its
+#                                              private GEMINI_HOME
 #
 #   ./install-flat.sh         disable the plugins, link skills
 #   ./install-flat.sh --undo  remove links, restore the plugins
@@ -19,6 +22,9 @@ CLAUDE_DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
 # ~/.agents/skills is Codex's documented user scope; Cursor reads it too.
 CODEX_DEST="$HOME/.agents/skills"
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
+# Always target $HOME/.gemini/config/skills (not $GEMINI_HOME): hosts like T3 Code
+# set a private GEMINI_HOME and symlink global skills from ~/.gemini/config/skills.
+AGY_DEST="$HOME/.gemini/config/skills"
 
 # plugin.json is the shipped skill list; skills/ also holds eval-only dirs.
 skills=$(node -e 'for (const s of require(process.argv[1]).skills) console.log(s.split("/").pop())' "$ROOT/.claude-plugin/plugin.json")
@@ -70,7 +76,13 @@ if [ "${1:-}" = "--undo" ]; then
     # The Ponytail hook keeps pointing at this clone; ./install.sh repoints it.
     echo "codex: removed flat skills and vs-artifact MCP, re-added $PLUGIN"
   fi
-  echo "Restart Claude Code / Codex / Cursor / T3 Code."
+  unlink_skills "$AGY_DEST"
+  if has agy && agy plugin enable vs >/dev/null 2>&1; then
+    echo "agy: removed flat skills, re-enabled vs"
+  else
+    echo "agy: removed flat skills"
+  fi
+  echo "Restart Claude Code / Codex / Cursor / Antigravity / T3 Code."
   exit 0
 fi
 
@@ -92,8 +104,13 @@ if has codex; then
   warn_codex_copies
 fi
 
+echo "agy: linked $(link_skills "$AGY_DEST") skills into $AGY_DEST"
+if has agy; then
+  agy plugin disable vs >/dev/null 2>&1 || true
+fi
+
 if [ -e "$HOME/.cursor/plugins/local/vs" ]; then
   echo "  cursor: ~/.cursor/plugins/local/vs duplicates the flat skills; remove it" >&2
 fi
 echo "cursor: uses $CLAUDE_DEST"
-echo "Restart Claude Code / Codex / Cursor / T3 Code."
+echo "Restart Claude Code / Codex / Cursor / Antigravity / T3 Code."

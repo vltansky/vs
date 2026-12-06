@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the vs plugin into Claude Code, Codex, and/or Cursor.
+# Install the vs plugin into Claude Code, Codex, Cursor, and/or Antigravity (agy).
 #
 # Local:  ./install.sh
 # Remote: curl -fsSL https://raw.githubusercontent.com/vltansky/vs/master/install.sh | bash
@@ -138,6 +138,29 @@ install_cursor() {
   fi
 }
 
+# Antigravity (agy) converts .claude-plugin/plugin.json on install and replaces
+# existing copies in place. Install from this checkout when running locally,
+# else directly from GitHub.
+install_agy() {
+  if ! command -v agy >/dev/null 2>&1; then
+    skip "agy not found — skipping"
+    return
+  fi
+  local target="https://github.com/$REPO" src="" log
+  [ -n "${BASH_SOURCE[0]:-}" ] && src="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+  if [ -n "$src" ] && [ -f "$src/.claude-plugin/plugin.json" ]; then
+    target="$src"
+  fi
+  log="$(mktemp)"
+  if agy plugin install "$target" >"$log" 2>&1; then
+    ok "agy: installed or updated vs"
+  else
+    fail "agy: install failed"
+    sed 's/^/      /' "$log"
+  fi
+  rm -f "$log"
+}
+
 if [ "${1:-}" = "--codex-flat" ]; then
   install_codex_flat
   exit $?
@@ -149,4 +172,5 @@ resolve_codex
 install_for codex  "codex plugin marketplace add"  "codex plugin marketplace upgrade vs" "codex plugin add" ""
 install_codex_hook
 install_cursor
+install_agy
 echo "Done. Restart your agent session (Cursor: Developer: Reload Window) to load vs."
