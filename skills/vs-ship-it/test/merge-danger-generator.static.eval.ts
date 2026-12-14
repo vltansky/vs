@@ -27,6 +27,8 @@ function problems(source: string): string[] {
     out.push('computed deploy line may be edited');
   if (!/even if the template\s+only shows `--why`/.test(rule))
     out.push('incomplete template command can override required flags');
+  if (!/After any later push that changes the diff, especially files that affect deploy\s+targets, rerun the same command with the same deliberate flags and replace the\s+`## Merge danger` section with the fresh verbatim output \(update the PR body via\s+REST PATCH\), so a stale block/.test(rule))
+    out.push('later pushes can leave a stale block');
   if (!/Without this script, keep current behavior: fill the repo template or use the\s+vs body as above/.test(rule))
     out.push('repos without the generator lose existing behavior');
   return out;
@@ -56,6 +58,8 @@ const mutants: Record<string, (s: string) => string> = {
   'block can be edited': (s) => s.replace('never hand-type or edit any of the block', 'edit the block as needed'),
   'deploy line exception': (s) => s.replace(/including\s+`Merge auto-deploys:` \(computed from deploy path filters\)/, 'except `Merge auto-deploys:`'),
   'template command wins': (s) => s.replace(/even if the template\s+only shows `--why`/, 'unless the template only shows `--why`'),
+  'no rerun after later push': (s) => s.replace(/After any later push that changes the diff[\s\S]*?never stays in the body\.\n/, ''),
+  'rerun without refreshing body': (s) => s.replace('replace the\n`## Merge danger` section with the fresh verbatim output', 'keep the\nexisting `## Merge danger` section'),
   'no fallback for other repos': (s) => s.replace(/Without this script, keep current behavior:[\s\S]*?vs body as above\./, 'Without this script, install it.'),
 };
 

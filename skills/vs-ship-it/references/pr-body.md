@@ -69,6 +69,11 @@ Paste stdout verbatim into the body, replacing the whole section in its
 template position; never hand-type or edit any of the block, including
 `Merge auto-deploys:` (computed from deploy path filters), even if the template
 only shows `--why`. Keep the template's headings and order.
+After any later push that changes the diff, especially files that affect deploy
+targets, rerun the same command with the same deliberate flags and replace the
+`## Merge danger` section with the fresh verbatim output (update the PR body via
+REST PATCH), so a stale block, such as an outdated `Merge auto-deploys:` line,
+never stays in the body.
 Without this script, keep current behavior: fill the repo template or use the
 vs body as above.
 

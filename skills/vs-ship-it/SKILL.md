@@ -507,7 +507,8 @@ separate `vs-baby-sit` goal only when the user explicitly requested a Codex goal
       template → vs body as is.
 - [ ] If `scripts/pr-merge-danger.mjs` exists in the target repo, `## Merge danger`
       is its verbatim stdout with deliberate `--why`, `--door`, and `--blast`
-      values, never placeholders or hand-edited lines (see PR body format).
+      values, never placeholders or hand-edited lines, and was refreshed after
+      any later push that changed the diff (see PR body format).
 - [ ] A `Closes #N` / `Refs #N` and head-pinned spec line appears only when
       found, on its own line inside the expander.
 - [ ] A shape-it plan, when found, is in the expander: a head-pinned `[Spec]`
