@@ -50,6 +50,33 @@ case-insensitively, in this order: `.github/pull_request_template.md`,
   template names as options. This is the only question ship-it may ask.
 - **No template:** use the vs body below.
 
+When `scripts/pr-merge-danger.mjs` exists in the target repo, always generate
+the entire `## Merge danger` section with:
+
+```bash
+node scripts/pr-merge-danger.mjs --why '<one line>' --door <one-way|two-way> --blast <local|one app|cross-app|prod data>
+```
+
+Replace the argument slots with actual values; quote values containing spaces.
+Choose door and blast deliberately from the diff: one-way for migrations/data loss,
+deleting deploys, outbound customer messages, irreversible rules, or money;
+two-way for behavior reversible by revert/config/follow-up.
+Missing `--door` or `--blast` prints angle-bracket placeholders the CI checker
+rejects; never paste placeholder output.
+If the command exits non-zero or prints `unknown`, fix the cause and rerun;
+never fall back to typing the block.
+Paste stdout verbatim into the body, replacing the whole section in its
+template position; never hand-type or edit any of the block, including
+`Merge auto-deploys:` (computed from deploy path filters), even if the template
+only shows `--why`. Keep the template's headings and order.
+After any later push that changes the diff, especially files that affect deploy
+targets, rerun the same command with the same deliberate flags and replace the
+`## Merge danger` section with the fresh verbatim output (update the PR body via
+REST PATCH), so a stale block, such as an outdated `Merge auto-deploys:` line,
+never stays in the body.
+Without this script, keep current behavior: fill the repo template or use the
+vs body as above.
+
 Pass the template used as `--template <path>`. A missing or reordered heading,
 or a dropped checklist item, fails the gate. Do not append a second template.
 Urgency does not shrink the template: an incident, hotfix, or "keep it short"
