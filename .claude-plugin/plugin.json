@@ -1,6 +1,6 @@
 {
   "name": "vs",
-  "version": "1.52.0",
+  "version": "1.53.0",
   "description": "Plan-to-ship workflow skills for shaping ideas, building autonomously, reviewing code, and shipping PRs with agent discipline.",
   "author": {
     "name": "Vlad Tansky",
@@ -49,6 +49,7 @@
     "./skills/vs-shape-it",
     "./skills/vs-ship-it",
     "./skills/vs-steal",
+    "./skills/vs-swarm",
     "./skills/vs-tdd",
     "./skills/vs-to-issues",
     "./skills/vs-try-skill",
