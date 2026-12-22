@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Classify vs session artifacts under ~/.vs/<project>/<kind>/ as STALE / RECENT / KEEP / REVIEW.
+# ~/.vs/cleanups/ (this skill's own hints) is always one KEEP row.
 #   vs-artifacts.sh            read-only inventory, TSV: status kb last_used path reason
 #   vs-artifacts.sh --remove   paths on stdin; re-classifies each, moves only STALE ones to Trash
 # Env: DAYS (idle threshold, default 30), VS_HOME (default ~/.vs).
@@ -14,6 +15,9 @@ KEEP_KINDS='^(context|specs|rfcs|issues|improve)$'
 EPHEMERAL_KINDS='^(videos|vs-show-me|build-it|ship-it|qa-reports|prototypes|explanations|interactive-explanations|eli5|reviews|verification|pushback|steals|thread-analysis|briefs|vs-octocode|pr-[0-9]+)$'
 # Regression baselines inside ephemeral kinds: vs-qa/vs-perf diff against them on the next run.
 KEEP_ENTRY='^baseline\.(json|png)$'
+# vs-disk-cleanup's own hints from past runs live at the project level but are not a project.
+# Without this carve-out every cleanup would offer up the memory the next one starts from.
+HISTORY_DIR=cleanups
 
 cutoff=$(( $(date +%s) - DAYS * 86400 ))
 # BSD (macOS) and GNU stat spell "mtime as epoch" differently.
@@ -29,6 +33,7 @@ last_used() {
 # Prints "<STATUS>\t<reason>" for one inventory row. $1 path, $2 kind ("" for loose files), $3 basename.
 classify() {
   local p=$1 kind=$2 name=$3
+  [ "$p" = "$VS_HOME/$HISTORY_DIR" ] && { printf 'KEEP\tcleanup history'; return; }
   [ -z "$kind" ] && { printf 'REVIEW\tloose file outside a kind dir'; return; }
   [[ "$kind" =~ $KEEP_KINDS ]] && { printf 'KEEP\tdurable kind: %s' "$kind"; return; }
   [[ "$kind" =~ $EPHEMERAL_KINDS ]] || { printf 'REVIEW\tunknown or stateful kind: %s' "$kind"; return; }
@@ -52,6 +57,7 @@ inventory() {
   for proj in "$VS_HOME"/*; do
     [ -e "$proj" ] || continue
     [ -d "$proj" ] || { row "$proj" "" "$(basename "$proj")"; continue; }
+    [ "$proj" = "$VS_HOME/$HISTORY_DIR" ] && { row "$proj" "$HISTORY_DIR" "$HISTORY_DIR"; continue; }
     for kind in "$proj"/*; do
       [ -e "$kind" ] || continue
       local k; k=$(basename "$kind")
@@ -78,6 +84,7 @@ remove() {
   while read -r p || [ -n "$p" ]; do
     [ -n "$p" ] && [ -e "$p" ] || continue
     p=$(cd "$(dirname "$p")" && pwd -P)/$(basename "$p")
+    case "$p" in "$root/$HISTORY_DIR"|"$root/$HISTORY_DIR"/*) echo "SKIP $p (KEEP: cleanup history)"; continue ;; esac
     # Only paths inside ~/.vs; a stray line from another TSV must never reach Trash.
     case "$p" in "$root"/*/*) ;; *) echo "SKIP $p (not under $root/<project>/)"; continue ;; esac
     rel=${p#"$root"/}; rel=${rel#*/}; name=$(basename "$p")
