@@ -99,6 +99,51 @@ describe('vs-artifacts.sh', () => {
   });
 });
 
+describe('cleanup history', () => {
+  // Kind-named dirs inside cleanups/ would read as render kinds if it were classified as a project.
+  const HISTORY = ['cleanups/patterns.md', 'cleanups/2026-01-01.md', 'cleanups/videos/2026-01-01-old.md'];
+  const seed = (vs: string) => {
+    for (const rel of HISTORY) {
+      const p = path.join(vs, rel);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, 'hint');
+      fs.utimesSync(p, OLD, OLD);
+    }
+  };
+
+  it('lists ~/.vs/cleanups as one KEEP row', () => {
+    const { vs, env } = fixture();
+    seed(vs);
+    // Same name inside a project is just an unknown kind, not this skill's history.
+    fs.mkdirSync(path.join(vs, 'acme-app/cleanups'));
+    const r = spawnSync('bash', [ARTIFACTS], { env, encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+    expect(rows(r.stdout).get(path.join(vs, 'acme-app/cleanups'))).toBe('REVIEW');
+    const history = [...rows(r.stdout)].filter(([p]) => p.startsWith(path.join(vs, 'cleanups')));
+    expect(history).toEqual([[path.join(vs, 'cleanups'), 'KEEP']]);
+  });
+
+  it('refuses to trash anything under ~/.vs/cleanups', () => {
+    const { vs, env } = fixture();
+    seed(vs);
+    const input = ['cleanups', ...HISTORY].map((rel) => path.join(vs, rel)).join('\n');
+    const r = spawnSync('bash', [ARTIFACTS, '--remove'], { env, input, encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+    expect(fs.readdirSync(path.join(tmp, 'trashed'))).toEqual([]);
+    for (const rel of HISTORY) expect(fs.existsSync(path.join(vs, rel)), rel).toBe(true);
+    expect(r.stdout.match(/SKIP .*cleanup history/g)).toHaveLength(4);
+  });
+
+  it('reads hints before scanning, treats them as leads, and saves them at the end', () => {
+    expect(SKILL).toMatch(/Before the first inventory, read `~\/\.vs\/cleanups\/patterns\.md`/);
+    expect(SKILL).toMatch(/A hint is a lead, never consent/);
+    expect(SKILL).toMatch(/also after an audit that removed nothing/);
+    expect(SKILL).toMatch(/two runs in a row, unless it records a "keep"/);
+    expect(SKILL).toMatch(/after the report, update both files/);
+    expect(SKILL).toMatch(/Never copy them into a repo, PR or issue/);
+  });
+});
+
 // Main repo with a pushed main branch plus one worktree whose commit is old and pushed,
 // so the worktree's state comes only from what each test does to it.
 function gitFixture() {

@@ -18,12 +18,28 @@ Report in the shape defined by
 ## Start and resume
 
 - First run `df -k /System/Volumes/Data` and record the free-space baseline for this run. On resume, check it again: another task may have freed space. Never attribute that change to this cleanup.
+- Before the first inventory, read `~/.vs/cleanups/patterns.md` and the newest dated file beside it, if they exist. See [Cleanup history](#cleanup-history-vscleanups).
 - An audit or cleanup plan authorizes measurement only. Stop after reporting candidates and their project impact, even if a classifier marks them `SAFE` or `STALE`.
 - Keep inventories, selected-path manifests and command logs in one scratchpad. Record each background handle and final exit status. A missing handle is not completion: inspect its log, recheck the disk and refresh the affected inventory before removing anything.
 - Wait for an inventory to exit successfully before consuming its TSV or JSON. A growing TSV is partial. Never run deletion while a storage scan is still measuring; it would make candidate sizes and growth comparisons stale.
 - The reconciliation walk in step 0 can finish with access errors. Use its final root row only as partial accounting evidence, never as a removal manifest.
 - For long commands, return control with the process still running, then wait for output using its handle. Avoid rapid polling; use the host's event wait or bounded waits of 30–60 seconds. Give a brief update at least every minute, without inventing a percentage or ETA. A permission error is not an empty result.
 - Finish only after each cleanup command exits, check the removal log for skips or failures, and verify selected paths and fresh disk capacity. Keep estimated candidate sizes, measured free-space change and bytes moved to Trash separate. If space is sufficient, stop and leave further candidates as optional review items.
+
+## Cleanup history (`~/.vs/cleanups/`)
+
+Space tends to pile up in the same places, often ones the bundled scans skip. Each run leaves hints so the next one starts there.
+
+| File | Holds |
+|---|---|
+| `patterns.md` | one section per place that fills up: path pattern, what grows and why, how to measure it, what to keep, and a dated line per run with size, outcome and what was left |
+| `<YYYY-MM-DD>.md` | one run: free space before and after, what was removed, what the user chose to keep, what was offered but left undecided |
+
+- **Start:** measure each `patterns.md` place that fits the request, alongside the normal steps. Report the ones that grew back first, compared with what the last run left. If neither file exists, say so in one line and continue; this run starts them.
+- **A hint is a lead, never consent.** Paths, sizes and "safe" notes may be out of date. Re-measure and re-check use, and ask again even if the user approved the same place last time. Respect a recorded "keep" until the user changes it. The bundled scripts may not cover these places: once approved, move the exact paths to Trash with `trash`.
+- **End:** before the report, also after an audit that removed nothing, write the dated file (append to it if today's exists) and merge what you learned into `patterns.md`. Update the matching section instead of adding a second one, and generalize dates and ids in paths (`~/tool/<date>/renders`). Add a new place only if it held 1 GB or more and could fill up again; with none, skip `patterns.md`. Delete a section whose place was gone or under 100 MB in two runs in a row, unless it records a "keep". When the user decides or a removal finishes after the report, update both files.
+- Record measured numbers and say which are estimates. Size history of scanned items already lives in `~/disk-report/sizes.csv`; don't copy it.
+- These files name private paths and projects. Never copy them into a repo, PR or issue.
 
 ## Entry points
 
@@ -84,7 +100,7 @@ bash "$VS_DISK_CLEANUP_DIR/scripts/vs-artifacts.sh" > "<scratchpad>/vs.tsv"; du 
 |---|---|---|
 | `STALE` | entry in a render kind (`videos`, `vs-show-me`, `build-it`, `ship-it`, `qa-reports`, `prototypes`, `explanations`, `eli5`, `reviews`, `verification`, `pushback`, `steals`, `thread-analysis`, `briefs`, `vs-octocode`, `pr-<N>`), idle >= DAYS | move to Trash |
 | `RECENT` | render-kind entry used within DAYS | never touch |
-| `KEEP` | durable kind (`specs`, `rfcs`, `issues`, `context`, `improve`) or a regression `baseline.json`/`baseline.png` | never offered |
+| `KEEP` | durable kind (`specs`, `rfcs`, `issues`, `context`, `improve`), a regression `baseline.json`/`baseline.png`, or this skill's own `~/.vs/cleanups/` | never offered |
 | `REVIEW` | `sessions/` handoffs, `perf/` baselines, unknown kinds, loose files | ask the user |
 
 The user asking to clean `~/.vs` (or a plain "cleanup") counts as consent for `STALE` rows only. State the count and total MB by kind, largest first, then run:
@@ -122,7 +138,8 @@ awk -F'\t' '$1=="DECIDE"{print $2}' "<scratchpad>/wt.tsv" | bash "$VS_DISK_CLEAN
   - Save first, then remove: `... | bash "$VS_DISK_CLEANUP_DIR/scripts/remove.sh" --backup <dir>`. For each DECIDE row it writes `<dir>/<parent>-<name>.patch` (`git diff HEAD --binary`) and `.files.tgz` (untracked files plus ignored secrets, no `node_modules`). It then removes the worktree and keeps the local branch, so unpushed commits stay in the main repo. Without `--backup`, DECIDE rows are skipped.
   - Push the unpushed branch, then remove.
   - Remove anyway: needs explicit user approval per group.
-- If space is still tight, go to step 6 instead of ad-hoc `du`.
+- If space is still tight, go to step 6 instead of ad-hoc `du`. Places named in `patterns.md` or by the user are the exception: measure those directly.
+- Save the run to `~/.vs/cleanups/` (see Cleanup history) and name the files you wrote.
 
 ## 6. Dev-leftovers report (beyond worktrees)
 
