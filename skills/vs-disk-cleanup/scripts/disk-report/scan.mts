@@ -243,9 +243,16 @@ const nameExpr = ARTIFACT_NAMES.flatMap((n, i) => (i ? ['-o', '-name', n] : ['-n
 // case-insensitive APFS volume collapse to one root; plain realpathSync keeps both and doubles every row.
 const artRoots = [...new Set(['Projects', 'projects', 'dev', 'src', 'code', 'repos', 'work', 'conductor']
   .map(h).filter(existsSync).map((p) => realpathSync.native(p)))];
+// A built .app ships its own node_modules; deleting them breaks the app and no reinstall restores them.
+// Requires the bundle's Info.plist (macOS: Contents/, iOS: root) so a project folder named `foo.app` is still scanned.
+const inAppBundle = (p: string) => p.split('/').some((name, i, parts) => {
+  if (!name.endsWith('.app')) return false;
+  const bundle = parts.slice(0, i + 1).join('/');
+  return existsSync(join(bundle, 'Contents/Info.plist')) || existsSync(join(bundle, 'Info.plist'));
+});
 console.error('[scan] Discovering project build artifacts');
 const found = spawnSync('find', [...artRoots, '-xdev', '-type', 'd', '(', '-name', 'worktrees', '-o', '-name', '.git', ')', '-prune', '-o',
-  '-type', 'd', '(', ...nameExpr, ')', '-prune', '-print'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout.split('\n').filter(Boolean);
+  '-type', 'd', '(', ...nameExpr, ')', '-prune', '-print'], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout.split('\n').filter((p) => p && !inAppBundle(p));
 const artGroups = new Map<string, string[]>();
 for (const p of found) {
   const rel = relative(HOME, p).split('/');

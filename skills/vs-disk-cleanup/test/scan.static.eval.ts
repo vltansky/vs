@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { it, expect } from 'vitest';
@@ -75,6 +75,37 @@ it('finds old hash-keyed build caches and superseded simulator runtimes', () => 
     expect(sims.group).toBe('review');
     expect(sims.label).toContain('26.0');
     expect(sims.commands).toEqual(['xcrun simctl runtime delete OLD-ID', 'xcrun simctl delete unavailable']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('leaves out artifact dirs inside built app bundles, but not in projects named like one', () => {
+  const root = mkdtempSync(join(tmpdir(), 'vs-disk-scan-'));
+  // The scanner canonicalizes roots and macOS tmpdir is a symlink, so HOME must be canonical too.
+  const home = join(realpathSync.native(root), 'home');
+  const bin = join(root, 'bin');
+  const project = join(home, 'Projects/desktop');
+  const mac = join(project, 'dist/Demo.app/Contents');
+  const ios = join(project, 'ios-build/Demo.app');
+  const named = join(home, 'Projects/site.app');
+  for (const dir of [join(project, 'node_modules'), join(mac, 'Resources/app/node_modules'), join(mac, 'Resources/server/.next'),
+    join(ios, 'node_modules'), join(named, 'node_modules')]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(mac, 'Info.plist'), '');
+  writeFileSync(join(ios, 'Info.plist'), '');
+  mkdirSync(bin);
+  const stub = (name: string, body: string) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  stub('xcrun', 'exit 1');
+  stub('du', 'printf "512000\\ttotal\\n"');
+  stub('df', 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 900000 100000 90%% /data\\n"');
+  try {
+    const result = spawnSync(process.execPath, [resolve(__dirname, '../scripts/disk-report/scan.mts')], {
+      cwd: root, env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8', timeout: 10_000,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const report = JSON.parse(readFileSync(join(home, 'disk-report/latest.json'), 'utf8')) as { items: { id: string; paths: string[] }[] };
+    const listed = report.items.filter((item) => item.id.startsWith('art:')).flatMap((item) => item.paths);
+    expect(listed.sort()).toEqual(['~/Projects/desktop/node_modules', '~/Projects/site.app/node_modules']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
